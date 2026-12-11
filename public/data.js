@@ -53,7 +53,7 @@ window.DEMO = {
     professionalNeeded: 'likely',
     serviceIncludes: [
       { text: 'AC repair: inspection, then a quote; the inspection fee is adjusted in the bill if you go ahead.', source: S.acRepair },
-      { text: 'Repairs come with a 30-day warranty, and the visit ends with final checks and clean-up.', source: S.acRepair },
+      { text: 'Repairs come with a warranty (check the period for your city on the Urban Company page), and the visit ends with final checks and clean-up.', source: S.acRepair },
     ],
     infoPoints: [], sourcesUsed: [S.acServices, S.acRepair], checks: demoChecks,
   },
@@ -140,6 +140,7 @@ window.EVAL_CASES = [
 
 // Concept screen: clearly labelled sample data, not real people or reviews.
 window.SAMPLE_ASSIGNED = {
+  category: 'ac',
   service: 'AC repair',
   initials: 'P',
   name: 'Professional P (sample)',
@@ -149,4 +150,41 @@ window.SAMPLE_ASSIGNED = {
     'Sample review: "Explained the quote before starting. Cooling was back the same day."',
   ],
   ucPage: 'https://www.urbancompany.com/near-me/ac-service-near-me',
+};
+
+// Sample past-work gallery per service: drawings, clearly labelled, not real photos.
+window.SAMPLE_WORK = {
+  ac: [
+    { pro: 'Professional A (sample)', kind: 'filter', before: 'Filter clogged with dust', after: 'Filter washed and refitted' },
+    { pro: 'Professional B (sample)', kind: 'fins', before: 'Indoor fins dark with grime', after: 'Fins cleaned with a jet wash' },
+    { pro: 'Professional C (sample)', kind: 'filter', before: 'Dusty filter, weak airflow', after: 'Clean filter, airflow back' },
+  ],
+  fridge: [
+    { pro: 'Professional A (sample)', kind: 'ice', before: 'Freezer packed with ice', after: 'Defrosted, airflow clear' },
+    { pro: 'Professional B (sample)', kind: 'seal', before: 'Door seal leaving a gap', after: 'Seal sitting flat, door shuts' },
+    { pro: 'Professional C (sample)', kind: 'ice', before: 'Ice blocking the vent', after: 'Vent clear after defrost' },
+  ],
+  washing_machine: [
+    { pro: 'Professional A (sample)', kind: 'drainfilter', before: 'Drain filter blocked with lint', after: 'Filter cleared, water drains' },
+    { pro: 'Professional B (sample)', kind: 'drum', before: 'Drum with grime build-up', after: 'Drum cleaned' },
+    { pro: 'Professional C (sample)', kind: 'drainfilter', before: 'Coin and lint in the filter', after: 'Filter clean' },
+  ],
+  sofa_cleaning: [
+    { pro: 'Professional A (sample)', kind: 'stain', before: 'Coffee stain on the seat', after: 'Stain lifted after shampoo' },
+    { pro: 'Professional B (sample)', kind: 'cushion', before: 'Dusty cushions', after: 'Cushions vacuumed and cleaned' },
+    { pro: 'Professional C (sample)', kind: 'stain', before: 'Marks on the armrest', after: 'Armrest clean' },
+  ],
+};
+
+window.SAMPLE_REVIEWS = {
+  ac: ['Sample review: "Checked the gas pressure and the filter before suggesting anything."', 'Sample review: "Explained the quote before starting. Cooling was back the same day."'],
+  fridge: ['Sample review: "Asked when I last defrosted it before touching anything."', 'Sample review: "Showed me the worn door seal and gave the old part back."'],
+  washing_machine: ['Sample review: "Cleaned the drain filter first, no part needed in the end."', 'Sample review: "Shared the quote and waited for my approval before the repair."'],
+  sofa_cleaning: ['Sample review: "Asked which stains to focus on before starting."', 'Sample review: "Told me to keep the sofa drying for a few hours, and it came out fresh."'],
+};
+window.UC_PAGES = {
+  ac: 'https://www.urbancompany.com/near-me/ac-service-near-me',
+  fridge: 'https://www.urbancompany.com/fridge-repair-near-me',
+  washing_machine: 'https://www.urbancompany.com/washing-machine-repair-near-me',
+  sofa_cleaning: 'https://www.urbancompany.com/hyderabad-professional-sofa-cleaning-sarwar-nagar',
 };

@@ -19,7 +19,7 @@ export const SOURCES = [
     facts: [
       'Common problems the AC repair service handles: water leaking, AC not turning on, little or no cooling, unwanted noise or smell.',
       'AC repair includes an inspection followed by a repair quote, and the inspection fee is adjusted in the bill if the repair is done.',
-      'AC repairs come with a 30-day warranty.',
+      'AC repairs come with a warranty; the period differs by city, so check your city\'s Urban Company page.',
       'The visit ends with final checks and clean-up.',
     ],
   },

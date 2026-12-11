@@ -34,7 +34,7 @@
       <section class="start" aria-label="Simulated phone notification">
         <div class="clock" aria-hidden="true"><div class="time">${esc(time)}</div><div class="date">${esc(date)}</div></div>
         <div class="faux-site" aria-hidden="true"><div class="faux-bar"></div><div class="faux-hero">Your home, sorted.</div><div class="faux-tiles"><span></span><span></span><span></span><span></span></div></div>
-        <div class="notif" role="group" aria-label="Notification">
+        <div class="notif slide-in" role="group" aria-label="Notification">
           <div class="notif-head"><span class="logo" aria-hidden="true">F</span><span>Fix-ya-Not · now</span></div>
           <p class="notif-text" id="nudge">${esc(line)}</p>
           <div class="notif-actions">
@@ -168,36 +168,52 @@
         ${d.demo ? '<span class="label-sample">Demo answer, pre-checked</span>' : ''}
         ${d.summary ? `<p class="small">You said: ${esc(d.summary)}</p>` : ''}
         ${!isInfo && d.causes?.length ? `<div><p class="section-title">Possible causes</p>${list(d.causes, true)}</div>` : ''}
-        ${d.selfCheck ? `<div><p class="section-title">Try this first</p><p>${esc(d.selfCheck.text)} ${srcLink(d.selfCheck.source)}</p></div>` : ''}
+        ${d.selfCheck ? `<div id="selfcheck"><p class="section-title">Try this first</p><p>${esc(d.selfCheck.text)} ${srcLink(d.selfCheck.source)}</p></div>` : ''}
         ${!isInfo ? `<div><p class="section-title">Do you need a professional?</p><p class="need">${esc(NEED[d.professionalNeeded] || NEED.maybe)}</p></div>` : ''}
         ${!isInfo && d.proChecks?.length ? `<div><p class="section-title">What a good professional should check first</p>${list(d.proChecks)}</div>` : ''}
         ${isInfo && d.infoPoints?.length ? `<div><p class="section-title">What the service includes</p>${list(d.infoPoints)}</div>` : ''}
         <div><p class="section-title">If you want Urban Company for this</p>
           ${d.serviceIncludes?.length ? list(d.serviceIncludes) : ''}
+          ${!isInfo || d.category === 'sofa_cleaning' ? `<details class="workbox"><summary>See work done by Urban Company professionals on this kind of job (sample)</summary><span class="label-sample">Sample content · illustrations, not real photos or people</span>${workGallery(d.category)}</details>` : ''}
           <p><a href="${esc(d.ucPage)}" target="_blank" rel="noopener">See this service, its customer reviews and current prices for your city</a></p>
           <p class="small">Prices differ by city, so Fix-ya-Not never quotes them. <a href="#/assigned">See how your assigned professional's record could show (concept)</a></p>
         </div>
-        <div class="row"><button class="btn" id="copy">Copy summary</button><button class="btn secondary" id="again">Start over</button></div>
+        <div><p class="section-title">What would you like to do?</p>
+          <div class="choices">
+            ${d.selfCheck ? `<button class="choice" id="c-diy"><strong>Try it yourself</strong><span>See the safe check above first.</span></button>` : ''}
+            <a class="choice" href="#/book"><strong>Book a UC professional (demo)</strong><span>Your notes go with the booking.</span></a>
+            <button class="choice" id="copy"><strong>Notes for any technician</strong><span>Copy a summary for your own person or a booking.</span></button>
+            ${!isInfo || d.category === 'sofa_cleaning' ? `<button class="choice" id="c-work"><strong>See how UC professionals did this job</strong><span>Before and after, from similar jobs (sample).</span></button>` : ''}
+          </div>
+        </div>
+        <div class="row"><button class="btn secondary" id="again">Start over</button></div>
         <p class="disclaimer">This is not a diagnosis. A professional should confirm. Copy the summary to paste into a booking note or send to your own technician.</p>
       </div>`;
     }
     el.innerHTML = html;
+    el.classList.remove('reveal'); void el.offsetWidth; el.classList.add('reveal');
+    if (html) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const again = document.getElementById('again');
     if (again) again.onclick = () => { document.getElementById('problem').value = ''; document.getElementById('problem').focus(); el.innerHTML = ''; renderPanel(null); };
     const send = document.getElementById('send'); if (send) send.onclick = () => sendAnswers(false);
     const skip = document.getElementById('skip'); if (skip) skip.onclick = () => sendAnswers(true);
     const copy = document.getElementById('copy'); if (copy) copy.onclick = () => copySummary(d);
+    const diy = document.getElementById('c-diy'); if (diy) diy.onclick = () => { const s = document.getElementById('selfcheck'); s.scrollIntoView({ behavior: 'smooth', block: 'center' }); s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); };
+    const work = document.getElementById('c-work'); if (work) work.onclick = () => { const b = document.querySelector('details.workbox'); if (b) { b.open = true; b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
     renderPanel(d);
   }
 
-  function copySummary(d) {
+  function summaryText(d) {
     const lines = [`Problem: ${d.summary || state.text}`];
     if (d.causes?.length) lines.push('Possible causes (not a diagnosis):', ...d.causes.map((c, i) => `${i + 1}. ${c.text}`));
     if (d.selfCheck) lines.push(`Already tried or will try: ${d.selfCheck.text}`);
     if (d.proChecks?.length) lines.push('Please check first:', ...d.proChecks.map(c => `- ${c.text}`));
     if (d.infoPoints?.length) lines.push('What I understand the service includes:', ...d.infoPoints.map(c => `- ${c.text}`));
     lines.push('(Notes from Fix-ya-Not, a student prototype)');
-    const text = lines.join('\n');
+    return lines.join('\n');
+  }
+  function copySummary(d) {
+    const text = summaryText(d);
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Summary copied'), () => {
       const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
       try { document.execCommand('copy'); toast('Summary copied'); } catch { toast('Copy failed. Select the text manually.'); }
@@ -219,16 +235,87 @@
       <p class="small" style="margin-top:12px">Every point must cite one of these checked public pages. Nothing is booked and no one is contacted.</p>`;
   }
 
-  // ---------- Track record concept ----------
-  // Simple drawings of an AC filter before and after cleaning. Labelled as illustrations, not photos.
-  const filterSvg = dirty => {
-    const lines = Array.from({ length: 9 }, (_, i) => `<line x1="${18 + i * 14}" y1="18" x2="${18 + i * 14}" y2="92" stroke="${dirty ? '#8a8172' : '#9fb7c4'}" stroke-width="2"/>`).join('');
-    const dust = dirty ? Array.from({ length: 38 }, (_, i) => `<circle cx="${16 + ((i * 37) % 120)}" cy="${20 + ((i * 53) % 70)}" r="${2 + (i % 3)}" fill="#6f6556" opacity="0.7"/>`).join('') + '<rect x="12" y="14" width="128" height="82" fill="#7a6e5c" opacity="0.25"/>' : '';
-    return `<svg viewBox="0 0 152 110" role="img" aria-label="Illustration of an AC filter ${dirty ? 'covered in dust' : 'after cleaning'}"><rect x="8" y="10" width="136" height="90" rx="8" fill="${dirty ? '#d9d2c3' : '#eef6f9'}" stroke="#555" stroke-width="2"/>${lines}${dust}</svg>`;
-  };
+  // ---------- Demo booking (nothing is booked) ----------
+  const SVC = { ac: 'AC repair', fridge: 'Fridge repair', washing_machine: 'Washing machine check-up', sofa_cleaning: 'Sofa cleaning' };
+  function viewBook() {
+    const d = state.last && SVC[state.last.category] ? state.last : window.DEMO.ac;
+    const cat = d.category;
+    const includes = (d.serviceIncludes && d.serviceIncludes.length ? d.serviceIncludes : d.infoPoints || []).slice(0, 3);
+    const day = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
+    app.innerHTML = `
+      <h1>Book ${esc(SVC[cat])}</h1>
+      <p class="lead">This is how booking would continue inside the app, with your Fix-ya-Not notes passed on.</p>
+      <div class="notice warn"><strong>Demo booking:</strong> nothing is booked, paid for, saved or sent to anyone.</div>
+      <div class="book-grid">
+        <div class="card stack">
+          <p class="section-title">Service</p>
+          <p><strong>${esc(SVC[cat])}</strong></p>
+          ${includes.length ? `<ul class="points">${includes.map(x => `<li>${esc(x.text)}</li>`).join('')}</ul>` : ''}
+          <p class="small">See current prices for your city on <a href="${esc(d.ucPage || window.UC_PAGES[cat])}" target="_blank" rel="noopener">Urban Company's page</a>.</p>
+          <p class="section-title">Pick a slot (demo)</p>
+          <div class="slots" role="radiogroup" aria-label="Demo slots">
+            ${[[1, '10:00 AM'], [1, '4:00 PM'], [2, '11:30 AM']].map(([n, h], i) => `<button class="slot${i === 0 ? ' on' : ''}" role="radio" aria-checked="${i === 0}">${esc(day(n))}<br><strong>${esc(h)}</strong></button>`).join('')}
+          </div>
+        </div>
+        <div class="card stack">
+          <label for="note"><strong>Note for your professional</strong> <span class="small">(optional)</span></label>
+          <textarea id="note" maxlength="1500">${esc(state.last ? summaryText(state.last) : '')}</textarea>
+          <label for="dirs"><strong>Directions or anything else</strong> <span class="small">(optional)</span></label>
+          <textarea id="dirs" maxlength="500" placeholder="For example: second gate, ring the bell twice, dog at home"></textarea>
+          <p class="small">Skip this if you'd rather explain when they arrive. In the demo nothing is stored.</p>
+          <button class="btn" id="confirm">Confirm demo booking &rarr;</button>
+        </div>
+      </div>
+      <div id="bookstatus" aria-live="polite"></div>`;
+    document.querySelectorAll('.slot').forEach(b => b.onclick = () => { document.querySelectorAll('.slot').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked', 'false'); }); b.classList.add('on'); b.setAttribute('aria-checked', 'true'); });
+    document.getElementById('confirm').onclick = async () => {
+      state.note = document.getElementById('note').value.trim();
+      state.dirs = document.getElementById('dirs').value.trim();
+      state.bookedCat = cat;
+      const st = document.getElementById('bookstatus');
+      document.getElementById('confirm').disabled = true;
+      st.innerHTML = '<div class="card slide-in"><p class="thinking">Finding a professional near you (demo)…</p></div>';
+      await sleep(1400);
+      st.innerHTML = `<div class="card slide-in"><p><strong>Booked (demo).</strong> A professional will be assigned shortly.</p></div>
+        <div class="notif floating slide-in" role="group" aria-label="Notification">
+          <div class="notif-head"><span class="logo" aria-hidden="true">F</span><span>Booking update · now</span></div>
+          <p class="notif-text">Your ${esc(SVC[cat].toLowerCase())} professional has been assigned. Want to see their past work on jobs like yours?</p>
+          <div class="notif-actions"><a class="btn" href="#/assigned">See their past work &rarr;</a></div>
+        </div>`;
+      state.booked = true;
+      st.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  }
 
+  // ---------- Sample work drawings (illustrations, never photos) ----------
+  const dots = (n, x0, y0, w, h, fill, rmax = 3) => Array.from({ length: n }, (_, i) => `<circle cx="${x0 + ((i * 37) % w)}" cy="${y0 + ((i * 53) % h)}" r="${2 + (i % rmax)}" fill="${fill}" opacity="0.75"/>`).join('');
+  function drawing(kind, dirty) {
+    const frame = (inner, bg) => `<svg viewBox="0 0 152 110" role="img" aria-label="Illustration, ${dirty ? 'before' : 'after'}"><rect x="8" y="10" width="136" height="90" rx="8" fill="${bg}" stroke="#555" stroke-width="2"/>${inner}</svg>`;
+    if (kind === 'filter') return frame(Array.from({ length: 9 }, (_, i) => `<line x1="${18 + i * 14}" y1="18" x2="${18 + i * 14}" y2="92" stroke="${dirty ? '#8a8172' : '#9fb7c4'}" stroke-width="2"/>`).join('') + (dirty ? dots(38, 16, 20, 120, 70, '#6f6556') : ''), dirty ? '#d9d2c3' : '#eef6f9');
+    if (kind === 'fins') return frame(Array.from({ length: 10 }, (_, i) => `<line x1="16" y1="${20 + i * 8}" x2="136" y2="${20 + i * 8}" stroke="${dirty ? '#3f3a33' : '#a9c2cf'}" stroke-width="${dirty ? 3 : 2}"/>`).join('') + (dirty ? dots(26, 16, 18, 120, 74, '#2d2a25', 2) : ''), dirty ? '#bdb3a3' : '#f1f7fa');
+    if (kind === 'ice') return frame(`<rect x="22" y="22" width="108" height="66" rx="4" fill="${dirty ? '#ffffff' : '#e8f2f8'}" stroke="#8fb2c6"/>` + (dirty ? '<path d="M22 40 Q60 28 96 40 T130 36 V22 H22z" fill="#dfeef7" stroke="#9cc0d4"/><path d="M22 88 Q70 70 130 86 V88z" fill="#dfeef7" stroke="#9cc0d4"/>' + dots(18, 30, 26, 96, 56, '#c9e1ef', 3) : '<line x1="40" y1="55" x2="112" y2="55" stroke="#bcd5e3" stroke-dasharray="4 4"/>'), '#f4f8fb');
+    if (kind === 'seal') return frame(`<rect x="22" y="18" width="60" height="74" rx="4" fill="#eef1f4" stroke="#777"/><rect x="${dirty ? 90 : 84}" y="18" width="46" height="74" rx="4" fill="#e3e7eb" stroke="#777"/>` + (dirty ? '<line x1="84" y1="20" x2="88" y2="90" stroke="#b3261e" stroke-width="2" stroke-dasharray="3 3"/>' : ''), '#fafbfc');
+    if (kind === 'drainfilter') return frame(`<circle cx="76" cy="55" r="34" fill="#e9ecef" stroke="#666" stroke-width="2"/><circle cx="76" cy="55" r="18" fill="#fff" stroke="#888"/>` + (dirty ? dots(22, 50, 34, 52, 42, '#9a9283', 3) + '<circle cx="84" cy="60" r="6" fill="#c9a227" stroke="#8a6d10"/>' : ''), '#f6f7f8');
+    if (kind === 'drum') return frame(`<circle cx="76" cy="55" r="38" fill="${dirty ? '#d6d1c6' : '#eef1f4'}" stroke="#666" stroke-width="2"/>` + Array.from({ length: 12 }, (_, i) => `<circle cx="${76 + 24 * Math.cos(i * Math.PI / 6)}" cy="${55 + 24 * Math.sin(i * Math.PI / 6)}" r="2.5" fill="#999"/>`).join('') + (dirty ? dots(20, 48, 28, 56, 54, '#7d7466', 2) : ''), '#f6f7f8');
+    if (kind === 'stain') return frame(`<rect x="18" y="40" width="116" height="40" rx="10" fill="#c9d6e3" stroke="#6b7c8d"/><rect x="18" y="24" width="116" height="20" rx="8" fill="#b8c8d8" stroke="#6b7c8d"/>` + (dirty ? '<ellipse cx="70" cy="58" rx="18" ry="9" fill="#8a5a2b" opacity="0.6"/><ellipse cx="80" cy="62" rx="8" ry="5" fill="#6e4420" opacity="0.5"/>' : ''), '#f7f9fb');
+    if (kind === 'cushion') return frame(`<rect x="26" y="26" width="46" height="58" rx="12" fill="#e4d8c4" stroke="#8b7b62"/><rect x="80" y="26" width="46" height="58" rx="12" fill="#e4d8c4" stroke="#8b7b62"/>` + (dirty ? dots(30, 28, 28, 96, 54, '#8c8170', 2) : ''), '#faf8f4');
+    return frame('', '#f5f6f8');
+  }
+  function workGallery(cat, ownJobs) {
+    const items = (window.SAMPLE_WORK || {})[cat];
+    if (!items) return '';
+    return `<div class="gallery">${items.map((w, i) => `
+      <div class="work"><p class="small"><strong>${ownJobs ? `Past job ${i + 1} (sample)` : esc(w.pro)}</strong></p>
+        <div class="beforeafter"><figure>${drawing(w.kind, true)}<figcaption>Before: ${esc(w.before)}</figcaption></figure><figure>${drawing(w.kind, false)}<figcaption>After: ${esc(w.after)}</figcaption></figure></div>
+      </div>`).join('')}</div>
+      <p class="small">Illustrations, not real photos. In the app these would be real before-and-after photos uploaded by Urban Company professionals for this kind of job.</p>`;
+  }
+
+  // ---------- Track record concept ----------
   function viewAssigned() {
     const s = window.SAMPLE_ASSIGNED;
+    const cat = state.bookedCat || ((state.last && window.SAMPLE_WORK[state.last.category]) ? state.last.category : s.category);
+    const svcName = { ac: 'AC repair', fridge: 'fridge repair', washing_machine: 'washing machine repair', sofa_cleaning: 'sofa cleaning' }[cat];
     app.innerHTML = `
       <h1>Your professional's track record, without searching for it</h1>
       <p class="lead">Today a customer can see the assigned professional's reviews only if they open the profile themselves. In this concept, the app sends it to them as soon as a professional is assigned.</p>
@@ -236,7 +323,7 @@
         <div class="faux-site" aria-hidden="true"><div class="faux-bar"></div><div class="faux-hero">Your bookings</div></div>
         <div class="notif" role="group" aria-label="Notification">
           <div class="notif-head"><span class="logo" aria-hidden="true">F</span><span>Booking update · now</span></div>
-          <p class="notif-text">Your ${esc(s.service)} professional has been assigned. Want to see their past work on jobs like yours?</p>
+          <p class="notif-text">Your ${esc(svcName)} professional has been assigned. Want to see their past work on jobs like yours?</p>
           <div class="notif-actions"><button class="btn" id="see">See their past work</button><button class="btn secondary" id="skipwork">Not now</button></div>
         </div>
         <p class="start-note" id="worknote">Simulated notification, sent once per booking. Sample content only.</p>
@@ -248,20 +335,19 @@
         <div class="card stack phone-card" style="margin-top:18px">
           <span class="label-sample">Concept screen · sample data, not real people, reviews or photos</span>
           <p class="section-title">Your professional</p>
-          <div class="pro"><div class="avatar" aria-hidden="true">${esc(s.initials)}</div><div><strong>${esc(s.name)}</strong><br><span class="small">${esc(s.service)} · ${esc(s.stats)}</span></div></div>
+          <div class="pro"><div class="avatar" aria-hidden="true">${esc(s.initials)}</div><div><strong>${esc(s.name)}</strong><br><span class="small">${esc(svcName)} · Sample: 4.8 rating from similar jobs</span></div></div>
           <p class="section-title">Past work on jobs like yours</p>
-          <div class="beforeafter">
-            <figure>${filterSvg(true)}<figcaption>Before: filter clogged with dust</figcaption></figure>
-            <figure>${filterSvg(false)}<figcaption>After: filter cleaned</figcaption></figure>
-          </div>
-          <p class="small">Illustrations, not real photos. In the app, these would be the professional's own before-and-after photos from similar jobs.</p>
+          ${workGallery(cat, true)}
           <p class="section-title">Reviews from similar jobs</p>
-          ${s.reviews.map(r => `<blockquote class="sample">${esc(r)}</blockquote>`).join('')}
-          <p><a href="${esc(s.ucPage)}" target="_blank" rel="noopener">See real customer reviews for this service on Urban Company</a></p>
+          ${(window.SAMPLE_REVIEWS[cat] || s.reviews).map(r => `<blockquote class="sample">${esc(r)}</blockquote>`).join('')}
+          ${state.booked && (state.note || state.dirs) ? `<p class="section-title">Your note to the professional</p><pre class="note">${esc([state.note, state.dirs].filter(Boolean).join('\n\n'))}</pre>` : ''}
+          <p><a href="${esc((window.UC_PAGES || {})[cat] || s.ucPage)}" target="_blank" rel="noopener">See real customer reviews for this service on Urban Company</a></p>
         </div>`;
+      document.getElementById('workcard').insertAdjacentHTML('beforeend', '<div class="next-step"><p><strong>That is the full journey.</strong> See how the AI is tested, or start again.</p><div class="row"><a class="btn" href="#/eval">See the evaluation &rarr;</a><a class="btn secondary" href="#/">Back to start</a></div></div>');
       document.getElementById('workcard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     document.getElementById('see').onclick = show;
+    if (state.booked) { document.querySelector('.start-small').style.display = 'none'; show(); }
     document.getElementById('skipwork').onclick = () => { document.getElementById('worknote').innerHTML = 'No problem. It stays on your booking page if you want it later. <button class="btn link" id="seelater">See it anyway</button>'; document.getElementById('seelater').onclick = show; };
   }
 
@@ -352,10 +438,12 @@
       </div>`;
   }
 
-  const routes = { '': viewStart, '#/': viewStart, '#/guide': viewGuide, '#/assigned': viewAssigned, '#/eval': viewEval, '#/about': viewAbout };
+  const routes = { '': viewStart, '#/': viewStart, '#/guide': viewGuide, '#/assigned': viewAssigned, '#/book': viewBook, '#/eval': viewEval, '#/about': viewAbout };
   function route() {
     const h = location.hash || '#/';
+    app.classList.remove('enter'); void app.offsetWidth;
     (routes[h] || viewStart)();
+    app.classList.add('enter');
     document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === h));
     app.focus({ preventScroll: true });
     window.scrollTo(0, 0);
