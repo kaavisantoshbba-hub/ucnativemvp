@@ -27,7 +27,8 @@
     const now = new Date();
     const time = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
     const date = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
-    let line = pick(window.NUDGES);
+    const pool = window.NUDGES_LIVE && window.NUDGES_LIVE.length ? window.NUDGES_LIVE : window.NUDGES;
+    let line = pick(pool);
     app.innerHTML = `
       <h1>Start here: a tip arrives</h1>
       <p class="lead">This is how a customer would meet Fix-ya-Not. Tap the notification to try it.</p>
@@ -45,12 +46,23 @@
         </div>
         <div class="start-note" id="note">Simulated notification. In the app it would come at most once a month, matched to a service you have used before, and one tap turns it off. It never jokes about safety problems. <br><button class="btn link" id="another">Show another line</button></div>
       </section>`;
+    app.insertAdjacentHTML('beforeend', `
+      <h2 style="margin-top:28px">Another doorway: right after a good booking</h2>
+      <p class="small">Concept screen. Your segment is happiest just after a job goes well, so that is when the app mentions Fix-ya-Not once.</p>
+      <div class="card stack done-card">
+        <span class="label-sample">Concept screen · sample booking</span>
+        <p class="done-title">✓ Your AC service is done</p>
+        <p>Thanks for booking. Next time something at home acts up, like a fridge that won't cool, a washing machine that won't drain or a stained sofa, ask Fix-ya-Not first. It tells you what might be wrong and whether you even need a pro.</p>
+        <div class="row"><a class="btn" href="#/guide">Open Fix-ya-Not &rarr;</a><button class="btn secondary" id="donelater">Maybe later</button></div>
+        <p class="small" id="donenote">Shown once after a completed booking, never as a repeated reminder.</p>
+      </div>`);
+    document.getElementById('donelater').onclick = () => { document.getElementById('donenote').textContent = 'Okay. It stays in the app menu whenever you need it.'; };
     document.getElementById('open').onclick = () => { location.hash = '#/guide'; };
     document.getElementById('later').onclick = () => { document.getElementById('note').innerHTML = 'No problem. You would not get another tip for a month. <a href="#/guide">Open Fix-ya-Not anyway</a>'; };
     document.getElementById('off').onclick = () => { document.getElementById('note').innerHTML = 'Done. These tips are off, and nothing else changes. <a href="#/guide">Open Fix-ya-Not anyway</a>'; };
     document.getElementById('another').onclick = () => {
       let next = line;
-      while (next === line && window.NUDGES.length > 1) next = pick(window.NUDGES);
+      while (next === line && pool.length > 1) next = pick(pool);
       line = next; document.getElementById('nudge').textContent = line;
     };
   }
@@ -171,9 +183,11 @@
         ${d.selfCheck ? `<div id="selfcheck"><p class="section-title">Try this first</p><p>${esc(d.selfCheck.text)} ${srcLink(d.selfCheck.source)}</p></div>` : ''}
         ${!isInfo ? `<div><p class="section-title">Do you need a professional?</p><p class="need">${esc(NEED[d.professionalNeeded] || NEED.maybe)}</p></div>` : ''}
         ${!isInfo && d.proChecks?.length ? `<div><p class="section-title">What a good professional should check first</p>${list(d.proChecks)}</div>` : ''}
+        ${!isInfo && d.askBeforeStart?.length ? `<div><p class="section-title">Questions to ask before they start</p>${list(d.askBeforeStart)}<p class="small">These work with any professional, Urban Company or your usual person. They are added to your notes.</p></div>` : ''}
         ${isInfo && d.infoPoints?.length ? `<div><p class="section-title">What the service includes</p>${list(d.infoPoints)}</div>` : ''}
-        <div><p class="section-title">If you want Urban Company for this</p>
-          ${d.serviceIncludes?.length ? list(d.serviceIncludes) : ''}
+        <div class="uc-card"><p class="section-title">What you'd get from Urban Company for this job</p>
+          ${d.ucPromises?.length ? list(d.ucPromises) : (d.serviceIncludes?.length ? list(d.serviceIncludes) : '')}
+          <p class="small"><strong>Ask your usual person the same things.</strong> Whoever you choose, you should get this.</p>
           ${!isInfo || d.category === 'sofa_cleaning' ? `<details class="workbox"><summary>See work done by Urban Company professionals on this kind of job (sample)</summary><span class="label-sample">Sample content · illustrations, not real photos or people</span>${workGallery(d.category)}</details>` : ''}
           <p><a href="${esc(d.ucPage)}" target="_blank" rel="noopener">See this service, its customer reviews and current prices for your city</a></p>
           <p class="small">Prices differ by city, so Fix-ya-Not never quotes them. <a href="#/assigned">See how your assigned professional's record could show (concept)</a></p>
@@ -208,6 +222,7 @@
     if (d.causes?.length) lines.push('Possible causes (not a diagnosis):', ...d.causes.map((c, i) => `${i + 1}. ${c.text}`));
     if (d.selfCheck) lines.push(`Already tried or will try: ${d.selfCheck.text}`);
     if (d.proChecks?.length) lines.push('Please check first:', ...d.proChecks.map(c => `- ${c.text}`));
+    if (d.askBeforeStart?.length) lines.push('My questions before you start:', ...d.askBeforeStart.map(c => `- ${c.text}`));
     if (d.infoPoints?.length) lines.push('What I understand the service includes:', ...d.infoPoints.map(c => `- ${c.text}`));
     lines.push('(Notes from Fix-ya-Not, a student prototype)');
     return lines.join('\n');
@@ -240,7 +255,7 @@
   function viewBook() {
     const d = state.last && SVC[state.last.category] ? state.last : window.DEMO.ac;
     const cat = d.category;
-    const includes = (d.serviceIncludes && d.serviceIncludes.length ? d.serviceIncludes : d.infoPoints || []).slice(0, 3);
+    const includes = (d.ucPromises && d.ucPromises.length ? d.ucPromises : d.serviceIncludes && d.serviceIncludes.length ? d.serviceIncludes : d.infoPoints || []).slice(0, 4);
     const day = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
     app.innerHTML = `
       <h1>Book ${esc(SVC[cat])}</h1>

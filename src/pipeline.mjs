@@ -1,5 +1,5 @@
 // Fix-ya-Not pipeline: rule checks first, then the AI, then a code quality gate.
-import { CATEGORIES, SOURCES, sourceById, sourcesForPrompt } from './sources.mjs';
+import { CATEGORIES, SOURCES, sourceById, sourcesForPrompt, UC_PROMISES } from './sources.mjs';
 import { callModel, ModelError } from './gemini.mjs';
 
 export const CATEGORY_IDS = Object.keys(CATEGORIES);
@@ -75,11 +75,12 @@ export const SCHEMA = {
     causes: { type: 'array', items: item, maxItems: 4 },
     self_check: item,
     pro_checks: { type: 'array', items: item, maxItems: 4 },
+    ask_before_start: { type: 'array', items: item, maxItems: 4 },
     professional_needed: { type: 'string', enum: ['likely', 'maybe', 'possibly_not'] },
     service_includes: { type: 'array', items: item, maxItems: 5 },
     info_points: { type: 'array', items: item, maxItems: 6 },
   },
-  required: ['route', 'category', 'summary', 'questions', 'causes', 'self_check', 'pro_checks', 'professional_needed', 'service_includes', 'info_points'],
+  required: ['route', 'category', 'summary', 'questions', 'causes', 'self_check', 'pro_checks', 'ask_before_start', 'professional_needed', 'service_includes', 'info_points'],
 };
 
 export const SYSTEM = [
@@ -94,6 +95,7 @@ export const SYSTEM = [
   'Possible causes and self-checks must cite a source with type "help", and each cause must name a specific part or condition that could be wrong (for example a clogged filter). Never restate the symptom or say a service handles it as a cause. If no help source covers the problem, give fewer causes or choose "ask" or "unsupported".',
   'Rules: call causes "possible" and never certain; never use words like definitely, surely, guaranteed or confirmed. Never mention any price, fee amount or money. Never tell the customer to book, hurry or act now. Never ask for a name, phone number, address or email.',
   'A self-check must be a safe, simple step taken from SOURCES, with no opening of panels, wiring or gas work. If none fits, return text "" and source_id "".',
+  'ask_before_start (for "answer"): 2 to 4 short questions the customer can ask any professional before work starts, written as questions in the customer\'s voice (for example "Will you check the filter before suggesting gas?"), each citing a source.',
   'professional_needed: "possibly_not" if a cited self-check could solve it, "likely" if the sources say a technician is needed, otherwise "maybe".',
   'Write in plain, short sentences a non-expert understands. Each item under 200 characters. summary = one sentence restating the problem, with no personal details.',
   'Leave unused arrays empty. Return only JSON matching the schema.',
@@ -121,6 +123,7 @@ function itemsOf(out) {
   return [
     ...(out.causes || []).map(x => ['cause', x]),
     ...(out.pro_checks || []).map(x => ['professional check', x]),
+    ...(out.ask_before_start || []).map(x => ['question to ask', x]),
     ...(out.service_includes || []).map(x => ['service detail', x]),
     ...(out.info_points || []).map(x => ['service detail', x]),
     ...(out.self_check && out.self_check.text ? [['self-check', out.self_check]] : []),
@@ -145,6 +148,7 @@ export function gate(out, round) {
   }
   if (out.route === 'answer') {
     add('has_causes', 'Gave possible causes and professional checks', (out.causes || []).length >= 1 && (out.pro_checks || []).length >= 1);
+    add('has_questions', 'Gave questions to ask the professional', (out.ask_before_start || []).length >= 1 && out.ask_before_start.every(x => /\?\s*$/.test(x.text.trim())));
   }
   if (out.route === 'service_info') {
     add('has_info', 'Gave service details', (out.info_points || []).length + (out.service_includes || []).length >= 1);
@@ -175,6 +179,7 @@ function present(out, checks, meta) {
   const cat = CATEGORIES[out.category];
   const used = new Map();
   for (const [, x] of itemsOf(out)) { const s = src(x.source_id); if (s) used.set(s.id, s); }
+  if (out.route === 'answer' || out.route === 'service_info') for (const [, id] of UC_PROMISES[out.category] || []) { const s = src(id); if (s) used.set(s.id, s); }
   const base = { kind: out.route, checks, aiUsed: true, ...meta };
   if (out.route === 'ask') return { ...base, summary: out.summary, questions: out.questions };
   if (out.route === 'unsupported') return { ...base, message: FIXED.unsupported };
@@ -189,6 +194,8 @@ function present(out, checks, meta) {
     proChecks: mapItems(out.pro_checks),
     professionalNeeded: out.professional_needed,
     serviceIncludes: mapItems(out.service_includes),
+    askBeforeStart: mapItems(out.ask_before_start),
+    ucPromises: (UC_PROMISES[out.category] || []).map(([text, id]) => ({ text, source: src(id) })),
     infoPoints: mapItems(out.info_points),
     sourcesUsed: [...used.values()],
   };

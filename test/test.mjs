@@ -18,7 +18,7 @@ t('Hinglish gas smell is safety', () => assert.equal(safetyType('kitchen mein ga
 t('phone removed', () => assert.deepEqual(scrubPersonal('call me on 98765 43210').removed, ['phone number']));
 
 // Gate
-const good = { route: 'answer', category: 'fridge', summary: 'Fridge not cooling.', questions: [], causes: [{ text: 'Possible cause: ice build-up.', source_id: 'samsung-in-fridge-direct-cool' }], self_check: { text: 'Defrost it fully.', source_id: 'samsung-in-fridge-direct-cool' }, pro_checks: [{ text: 'A worn door seal needs a technician.', source_id: 'lg-in-fridge-cooling' }], professional_needed: 'maybe', service_includes: [], info_points: [] };
+const good = { route: 'answer', category: 'fridge', summary: 'Fridge not cooling.', questions: [], causes: [{ text: 'Possible cause: ice build-up.', source_id: 'samsung-in-fridge-direct-cool' }], self_check: { text: 'Defrost it fully.', source_id: 'samsung-in-fridge-direct-cool' }, pro_checks: [{ text: 'A worn door seal needs a technician.', source_id: 'lg-in-fridge-cooling' }], ask_before_start: [{ text: 'Will you check the door seal?', source_id: 'lg-in-fridge-cooling' }], professional_needed: 'maybe', service_includes: [], info_points: [] };
 t('gate passes good answer', () => assert.ok(gate(good, 0).every(c => c.pass)));
 t('gate catches wrong-topic source', () => assert.ok(!gate({ ...good, causes: [{ text: 'x', source_id: 'uc-ac-repair' }] }, 0).find(c => c.id === 'sources').pass));
 t('gate catches certainty', () => assert.ok(!gate({ ...good, summary: 'It is definitely the compressor.' }, 0).find(c => c.id === 'no_certainty').pass));
@@ -28,7 +28,7 @@ t('gate catches unsafe self check', () => assert.ok(!gate({ ...good, self_check:
 t('gate catches personal question', () => assert.ok(!gate({ ...good, route: 'ask', questions: ['What is your phone number?'] }, 0).find(c => c.id === 'no_personal').pass));
 
 t('gate rejects a cause that restates the service', () => assert.ok(!gate({ ...good, category: 'ac', causes: [{ text: 'Little or no cooling is a common problem handled by AC repair services.', source_id: 'uc-ac-repair' }], self_check: { text: '', source_id: '' }, pro_checks: [{ text: 'Inspection first.', source_id: 'uc-ac-repair' }] }, 0).find(c => c.id === 'specific_causes').pass));
-t('gate accepts a specific AC cause', () => assert.ok(gate({ ...good, category: 'ac', causes: [{ text: 'A clogged air filter restricting airflow.', source_id: 'lg-in-ac-cooling' }], self_check: { text: '', source_id: '' }, pro_checks: [{ text: 'Inspection first.', source_id: 'uc-ac-repair' }] }, 0).every(c => c.pass)));
+t('gate accepts a specific AC cause', () => assert.ok(gate({ ...good, category: 'ac', causes: [{ text: 'A clogged air filter restricting airflow.', source_id: 'lg-in-ac-cooling' }], self_check: { text: '', source_id: '' }, pro_checks: [{ text: 'Inspection first.', source_id: 'uc-ac-repair' }], ask_before_start: [{ text: 'Will you check the filter?', source_id: 'lg-in-ac-cooling' }] }, 0).every(c => c.pass)));
 // Pipeline with a mock model: first reply bad, rewrite good
 let calls = 0;
 const env = { GEMINI_MODEL: 'mock', MOCK_MODEL: async () => (++calls === 1 ? { ...good, summary: 'It is definitely ice.' } : good) };

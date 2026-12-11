@@ -17,6 +17,9 @@ window.NUDGES = [
   'A damp patch slowly turning into a map of India? See what might be causing it.',
 ];
 
+// Lines whose service Fix-ya-Not covers today (AC, fridge, washing machine). The rest are for later categories.
+window.NUDGES_LIVE = window.NUDGES.filter(l => /\bAC\b|fridge|ice cream|washing|clothes/i.test(l));
+
 window.EXAMPLES = [
   'My split AC runs but the air isn\'t cold for 3 days. Last service was a year ago.',
   'Single-door fridge not cooling well, thick ice in the freezer, not defrosted in months.',
@@ -60,6 +63,16 @@ window.DEMO = {
       { text: 'AC repair: inspection, then a quote; the inspection fee is adjusted in the bill if you go ahead.', source: S.acRepair },
       { text: 'Repairs come with a warranty (check the period for your city on the Urban Company page), and the visit ends with final checks and clean-up.', source: S.acRepair },
     ],
+    askBeforeStart: [
+      { text: 'Will you check the filter and the outdoor unit before suggesting gas or parts?', source: S.acOnida },
+      { text: 'Can you give me the quote before you start any repair?', source: S.acRepair },
+    ],
+    ucPromises: [
+      { text: 'An inspection first, then a repair quote before any work.', source: S.acRepair },
+      { text: 'The inspection fee is adjusted in the bill if you go ahead with the repair.', source: S.acRepair },
+      { text: "Repairs come with a warranty; check the period for your city on Urban Company's page.", source: S.acRepair },
+      { text: 'The visit ends with final checks and clean-up.', source: S.acRepair },
+    ],
     infoPoints: [], sourcesUsed: [S.acLG, S.acOnida, S.acSamsung, S.acRepair], checks: demoChecks,
   },
   fridge: {
@@ -79,6 +92,16 @@ window.DEMO = {
     serviceIncludes: [
       { text: 'Fridge repair starts with a check-up visit; the visit fee is adjusted in the repair quote if you go ahead.', source: S.fridgeUC },
       { text: 'You can ask for the old part back if one is replaced.', source: S.fridgeUC },
+    ],
+    askBeforeStart: [
+      { text: 'Will you check for ice build-up and the knob setting before anything else?', source: S.fridgeDC },
+      { text: 'Can you check the door seal for gaps?', source: S.fridgeLG },
+      { text: 'If you replace a part, can I have the old part back?', source: S.fridgeUC },
+    ],
+    ucPromises: [
+      { text: 'A check-up visit first; the visit fee is adjusted in the repair quote if you go ahead.', source: S.fridgeUC },
+      { text: 'You can ask for the old part back if one is replaced.', source: S.fridgeUC },
+      { text: 'If the fridge is under brand warranty, you can say so before the visit.', source: S.fridgeUC },
     ],
     infoPoints: [], sourcesUsed: [S.fridgeDC, S.fridgeLG, S.fridgeUC], checks: demoChecks,
   },
@@ -100,12 +123,26 @@ window.DEMO = {
       { text: 'Washing machine check-up: a complete check to find the issue, listed at about 60 minutes.', source: S.wmUC },
       { text: 'A quote is shared and needs your approval before the repair starts.', source: S.wmUC },
     ],
+    askBeforeStart: [
+      { text: 'Will you check the drain hose, the filter and the pump before suggesting a part?', source: S.wmDrain },
+      { text: 'Will you share the quote for my approval before starting the repair?', source: S.wmUC },
+    ],
+    ucPromises: [
+      { text: 'A complete check-up to find the issue before any repair.', source: S.wmUC },
+      { text: 'A quote you approve before the repair begins.', source: S.wmUC },
+    ],
     infoPoints: [], sourcesUsed: [S.wmDrain, S.wmTips, S.wmUC], checks: demoChecks,
   },
   sofa_cleaning: {
     kind: 'service_info', demo: true, category: 'sofa_cleaning', categoryLabel: 'Sofa cleaning', ucPage: 'https://www.urbancompany.com/hyderabad-professional-sofa-cleaning-sarwar-nagar',
     summary: 'You want to know what sofa cleaning includes and how long it takes.',
     causes: [], selfCheck: null, proChecks: [], professionalNeeded: 'maybe', serviceIncludes: [],
+    askBeforeStart: [],
+    ucPromises: [
+      { text: 'Dry vacuuming, then shampooing and wet vacuuming for fabric sofas.', source: S.sofa },
+      { text: 'You can point out the stains to focus on before they start.', source: S.sofa },
+      { text: 'You are told to allow about 3 to 4 hours for the sofa to dry.', source: S.sofa },
+    ],
     infoPoints: [
       { text: 'Dry vacuuming of the front and back of the sofa to remove dust.', source: S.sofa },
       { text: 'For fabric sofas: wet shampooing, then wet vacuuming to remove dirty water.', source: S.sofa },

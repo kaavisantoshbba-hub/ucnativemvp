@@ -196,3 +196,27 @@ export const sourceById = Object.fromEntries(SOURCES.map(s => [s.id, s]));
 export function sourcesForPrompt() {
   return SOURCES.map(s => ({ id: s.id, category: s.category, type: s.type, facts: s.facts }));
 }
+
+// What Urban Company publicly says the customer gets, per service. Written by code, never by the AI.
+export const UC_PROMISES = {
+  ac: [
+    ['An inspection first, then a repair quote before any work.', 'uc-ac-repair'],
+    ['The inspection fee is adjusted in the bill if you go ahead with the repair.', 'uc-ac-repair'],
+    ["Repairs come with a warranty; check the period for your city on Urban Company's page.", 'uc-ac-repair'],
+    ['The visit ends with final checks and clean-up.', 'uc-ac-repair'],
+  ],
+  fridge: [
+    ['A check-up visit first; the visit fee is adjusted in the repair quote if you go ahead.', 'uc-fridge-repair'],
+    ['You can ask for the old part back if one is replaced.', 'uc-fridge-repair'],
+    ['If the fridge is under brand warranty, you can say so before the visit.', 'uc-fridge-repair'],
+  ],
+  washing_machine: [
+    ['A complete check-up to find the issue before any repair.', 'uc-wm-repair'],
+    ['A quote you approve before the repair begins.', 'uc-wm-repair'],
+  ],
+  sofa_cleaning: [
+    ['Dry vacuuming, then shampooing and wet vacuuming for fabric sofas.', 'uc-sofa-cleaning'],
+    ['You can point out the stains to focus on before they start.', 'uc-sofa-cleaning'],
+    ['You are told to allow about 3 to 4 hours for the sofa to dry.', 'uc-sofa-cleaning'],
+  ],
+};

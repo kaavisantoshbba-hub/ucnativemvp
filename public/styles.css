@@ -167,3 +167,7 @@ pre.note { white-space: pre-wrap; font: inherit; font-size: 14px; background: va
 .choice span { font-size: 14px; color: var(--muted); }
 @keyframes flash { 0% { background: var(--accent-soft); } 100% { background: transparent; } }
 .flash { animation: flash 1.6s ease; border-radius: 8px; }
+
+.uc-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fafbfc; }
+.done-card { max-width: 560px; }
+.done-title { font-size: 20px; font-weight: 700; margin: 0; color: var(--good); }
