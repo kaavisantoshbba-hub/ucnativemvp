@@ -123,7 +123,7 @@
         <div class="row"><a class="btn" href="#/app">Open the app &rarr;</a><button class="btn secondary" id="donelater">Maybe later</button></div>
         <p class="small" id="donenote">Shown once after a completed booking, never as a repeated reminder.</p>
       </div>`;
-    document.getElementById('open').onclick = () => { state.cat = n.cat; location.hash = `#/app/s/${n.cat}/fyn`; };
+    document.getElementById('open').onclick = () => { state.cat = n.cat; state.fromNotif = true; location.hash = '#/app'; };
     document.getElementById('later').onclick = () => { document.getElementById('note').innerHTML = 'No problem. No other tip for a month. <a href="#/app">Open the app anyway</a>'; };
     document.getElementById('off').onclick = () => { document.getElementById('note').innerHTML = 'Done. Tips are off, nothing else changes. <a href="#/app">Open the app anyway</a>'; };
     document.getElementById('donelater').onclick = () => { document.getElementById('donenote').textContent = 'Okay. It stays in the app whenever you need it.'; };
@@ -141,7 +141,8 @@
       <div class="home">
         <p class="hello">Home services, at home</p>
         <div class="search" aria-hidden="true">🔍 Search for "nail extensions"</div>
-        <section class="ppv-card" aria-label="Padosi Pro-View preview">
+        ${state.fromNotif ? `<div class="coach" role="note">👇 <strong>Fix-ya-Not lives here</strong>, and in the <strong>★ Fix-ya-Not</strong> tab of every service.</div>` : ''}
+        <section class="ppv-card${state.fromNotif ? ' glow' : ''}" aria-label="Padosi Pro-View preview">
           <div class="ppv-head"><span class="ppv-badge">New</span><div><p class="ppv-title">Padosi Pro-View</p><p class="ppv-sub">What people near you said, before you book</p></div></div>
           <div class="ppv-rot" id="rot"></div>
           <button class="btn ppv-btn" id="rotgo">Ask Fix-ya-Not &rarr;</button>
@@ -156,7 +157,9 @@
       side: sideBox('What you are seeing', `<ul class="points small"><li>The app home, in our own neutral style (not Urban Company's branding).</li><li><strong>Padosi Pro-View preview:</strong> a rotating line from sample reviews near you. Tap the 📍 chip to switch area.</li><li>Six services work. Open one to see the four tabs.</li></ul>`),
     });
     document.querySelectorAll('.tile.off').forEach(b => b.onclick = () => toast(`${b.dataset.name} is not in this prototype yet`));
-    const cats = ['nails', 'salon', 'ac', 'sofa_cleaning'];
+    const base = ['nails', 'salon', 'ac', 'sofa_cleaning', 'fridge', 'washing_machine'];
+    const cats = state.cat ? [state.cat, ...base.filter(c => c !== state.cat)] : base;
+    state.fromNotif = false;
     let i = 0;
     const show = () => {
       const cat = cats[i % cats.length]; i++;

@@ -345,3 +345,10 @@ pre.note { white-space: pre-wrap; background: var(--soft); border-radius: 10px; 
 body.testmode .side, body.testmode .nav a[data-nav="eval"], body.testmode .nav a[data-nav="about"], body.testmode details.checked { display: none !important; }
 @media (min-width: 960px) { body.testmode .stage { grid-template-columns: 420px; justify-content: center; } }
 body.testmode a[href="#/eval"], body.testmode a[href="#/about"] { display: none !important; }
+
+/* Coach mark after opening the notification */
+.coach { margin-top: 12px; background: #fff8dc; border: 1px solid #f0c64d; color: #4a3500; border-radius: 12px; padding: 9px 12px; font-size: 13.5px; animation: pop .45s ease .2s both; position: relative; }
+.coach::after { content: ""; position: absolute; left: 28px; bottom: -7px; width: 12px; height: 12px; background: #fff8dc; border-right: 1px solid #f0c64d; border-bottom: 1px solid #f0c64d; transform: rotate(45deg); }
+@keyframes glow { 0%, 100% { box-shadow: 0 12px 24px -14px rgba(11,122,104,.9); } 50% { box-shadow: 0 0 0 6px rgba(255,216,107,.75), 0 12px 24px -14px rgba(11,122,104,.9); } }
+.ppv-card.glow { animation: glow 1.4s ease-in-out .4s 3; }
+@media (prefers-reduced-motion: reduce) { .coach, .ppv-card.glow { animation: none; } }
