@@ -70,7 +70,7 @@ export const FIXED = {
   price: 'Prices differ by city and change during sales, so Fix-ya-Not does not quote them. You can see current prices for your city on Urban Company\'s page.',
   unsupported: 'I do not have checked sources for this yet, so I will not guess. Right now I can help with AC, fridge, washing machine, sofa cleaning, nails and salon questions.',
   skin: 'Fix-ya-Not will not guess about skin reactions or allergies. If you have a reaction now (rash, swelling, a burn or bleeding), stop the treatment and see a doctor. If you have trouble breathing or your face or throat swells, call 112. Before any beauty service, tell the professional about allergies, skin conditions, pregnancy or medicines.',
-  fallback: 'I could not produce an answer that passed every quality check, so I am not showing one. Please describe the problem to a professional, and ask them to check the basics before suggesting any part replacement.',
+  fallback: 'I could not write an answer that passed every quality check, so I am not showing one. Urban Company\'s facts, reviews and prices are still in the other tabs, or try asking in a different way.',
 };
 
 // ---------- 3. The AI step ----------
@@ -92,9 +92,8 @@ export const SCHEMA = {
     self_check: item,
     pro_checks: { type: 'array', items: item, maxItems: 3 },
     professional_needed: { type: 'string', enum: ['likely', 'maybe', 'possibly_not'] },
-    tools: { type: 'array', items: { type: 'string', enum: TOOLS } },
   },
-  required: ['route', 'category', 'summary', 'questions', 'info_points', 'padosi_good', 'padosi_bad', 'gaps', 'ask_before_start', 'causes', 'self_check', 'pro_checks', 'professional_needed', 'tools'],
+  required: ['route', 'category', 'summary', 'questions', 'info_points', 'padosi_good', 'padosi_bad', 'gaps', 'ask_before_start', 'causes', 'self_check', 'pro_checks', 'professional_needed'],
 };
 
 export const SYSTEM = [
@@ -112,7 +111,6 @@ export const SYSTEM = [
   '- gaps: up to 2 short sentences about something the customer actually asked that neither SOURCES nor REVIEWS cover, for example "No one mentioned how long removal takes." Leave empty if everything they asked is covered.',
   '- ask_before_start: 1 to 3 short questions the customer will ask the professional (the customer is speaking, for example "Can you focus on the coffee stain first?" or "Is removal included in what I booked?"), each citing a source_id or a review id.',
   '- causes, self_check, pro_checks, professional_needed: only for route "answer". Causes and self-checks cite a "help" source and name a specific part or condition, never restating the symptom. Self-checks must be safe: no panels, wiring or gas work. pro_checks are things the customer can watch a good professional do first.',
-  '- tools: list what you used: "neighbours" if any padosi point, "uc_facts" if any info_points, "troubleshooting" if any causes.',
   'For nails and salon: never recommend a treatment, product or wax type for someone\'s skin, hair or body, and never give medical advice. If the customer mentions pregnancy, medicines, allergies or skin type, only repeat what SOURCES say and remind them to tell the professional before they start.',
   'Rules: possible, never certain (no "definitely", "surely", "guaranteed", "confirmed"). Never mention any price or amount of money (the app shows real prices). Never tell the customer to book, hurry or act now. Never ask for a name, phone number, address or email.',
   'Plain, short sentences. Each item under 200 characters. summary = one sentence addressed to the customer as "you" (for example "You want to know how long the sofa takes to dry."), with no personal details. Leave unused arrays empty; self_check text "" and source_id "" if none. Return only JSON matching the schema.',
@@ -185,9 +183,6 @@ export function gate(out, round, ctx = {}) {
     if (padosi.length) add('review_refs', 'Every point cites real reviews from this area', badRefs.length === 0, badRefs.map(p => (p.review_ids || []).join(',') || 'none').join('; '));
     const qs = out.ask_before_start || [];
     add('questions_ok', 'Questions to ask are real questions with a source', qs.every(x => /\?\s*$/.test(x.text.trim()) && ((sourceById[x.source_id] && sourceById[x.source_id].category === cat) || poolIds.has(x.source_id))));
-    const tools = new Set(out.tools || []);
-    const toolOk = tools.has('neighbours') === padosi.length > 0 && tools.has('uc_facts') === (out.info_points || []).length > 0 && tools.has('troubleshooting') === (out.causes || []).length > 0;
-    add('tools_match', 'Said which sources it used, and used them', toolOk, [...tools].join(', '));
   }
   const items = out.route === 'ask' || out.route === 'unsupported' ? [] : sourced(out);
   const badSource = items.filter(([, x]) => { const s = sourceById[x.source_id]; return !s || s.category !== cat; });
@@ -207,6 +202,28 @@ export function gate(out, round, ctx = {}) {
 }
 
 const allPass = checks => checks.every(c => c.pass);
+
+// Style problems are fixed by code instead of failing the answer. Truth and safety problems still fail.
+const OVER = /^\W*(some customers|people|customers|most|many|several|reviewers)\b/i;
+export function tidy(out, ctx = {}) {
+  const fixed = [];
+  if (!out || typeof out !== 'object') return fixed;
+  if (out.summary && /\bthe (customer|user)\b/i.test(out.summary)) {
+    out.summary = out.summary.replace(/\bthe (customer|user) (wants|would like|is asking|asks)( to know)?/i, (m, a, b, c) => `You want${c || ' to know'}`).replace(/\bthe (customer|user)'s\b/gi, 'your').replace(/\bthe (customer|user)\b/gi, 'you');
+    out.summary = out.summary.charAt(0).toUpperCase() + out.summary.slice(1);
+    fixed.push('summary now speaks to you');
+  }
+  for (const p of [...(out.padosi_good || []), ...(out.padosi_bad || [])]) {
+    if ((p.review_ids || []).length < 2 && OVER.test(p.text)) { p.text = p.text.replace(OVER, 'One person'); fixed.push('"people" changed to "one person"'); }
+  }
+  const poolIds = new Set(((ctx.pool || {}).reviews || []).map(r => r.id));
+  const qs = out.ask_before_start || [];
+  const okQ = qs.filter(x => x && /\?\s*$/.test(String(x.text).trim()) && ((sourceById[x.source_id] && sourceById[x.source_id].category === out.category) || poolIds.has(x.source_id)));
+  if (okQ.length !== qs.length) { out.ask_before_start = okQ; fixed.push('dropped a question without a valid source'); }
+  const pad = (out.padosi_good || []).length + (out.padosi_bad || []).length;
+  out.tools = [...(pad ? ['neighbours'] : []), ...((out.info_points || []).length ? ['uc_facts'] : []), ...((out.causes || []).length ? ['troubleshooting'] : [])];
+  return fixed;
+}
 
 // ---------- 5. Put it together ----------
 const srcObj = id => { const s = sourceById[id]; return s ? { id: s.id, title: s.title, url: s.url, checked: s.checked } : null; };
@@ -249,19 +266,26 @@ function present(out, checks, meta, text, pool) {
 }
 
 // Used when the live AI is not available: built only by code from the same data, and labelled as such.
-export function codeAnswer(cat, text, pool, meta, notice) {
-  const good = pool.reviews.filter(r => r.rating >= 4).slice(0, 2);
-  const bad = pool.reviews.filter(r => r.rating <= 3).slice(0, 2);
+const STOP = new Set('the a an and or of to in on for is are was were be do does did will would can could my me i you your they them it this that with at by from about near people happy any have has how what when who which there their please'.split(' '));
+const words = t => new Set(String(t).toLowerCase().match(/[a-z]+/g)?.filter(w => w.length > 2 && !STOP.has(w)).map(w => w.replace(/(ing|ed|es|s)$/, '')) || []);
+function rank(reviews, text) {
+  const q = words(text);
+  return reviews.map(r => ({ r, score: [...words(r.text)].filter(w => q.has(w)).length })).sort((a, b) => b.score - a.score || b.r.month.localeCompare(a.r.month)).map(x => x.r);
+}
+export function codeAnswer(cat, text, pool, meta, notice, extraChecks = []) {
+  const ranked = rank(pool.reviews, text);
+  const good = ranked.filter(r => r.rating >= 4).slice(0, 2);
+  const bad = ranked.filter(r => r.rating <= 3).slice(0, 2);
   const promises = (UC_PROMISES[cat] || []).map(([t, id]) => ({ text: t, source: srcObj(id) }));
   return {
     kind: 'service_info', demo: true, aiUsed: false, notice, ...meta, ...common(cat, text, pool),
     summary: `Here is what Urban Company's page and people nearby say about ${CATEGORIES[cat].label.toLowerCase()}.`,
     straight: promises,
-    padosi: { good: good.map(r => ({ text: `"${r.text}"`, reviews: [pub(r)] })), bad: bad.map(r => ({ text: `"${r.text}"`, reviews: [pub(r)] })), gaps: ['This demo shows reviews as written. The live AI picks the ones that answer your exact question.'], quoted: [...good, ...bad].map(pub) },
+    padosi: { good: good.map(r => ({ text: `"${r.text}"`, reviews: [pub(r)] })), bad: bad.map(r => ({ text: `"${r.text}"`, reviews: [pub(r)] })), gaps: ['These are reviews as written, picked by matching words in your question.'], quoted: [...good, ...bad].map(pub) },
     askBeforeStart: [], causes: [], selfCheck: null, proChecks: [], professionalNeeded: null,
     tools: ['uc_facts', 'neighbours', 'prices'],
     sourcesUsed: promises.map(p => p.source).filter(Boolean).filter((s, i, a) => a.findIndex(x => x.id === s.id) === i),
-    checks: [{ id: 'demo', label: 'Demo answer built by code from the same sources and reviews (not live AI)', pass: true }],
+    checks: [...extraChecks, { id: 'demo', label: 'Answer built by code from the same sources and reviews (not AI)', pass: true }],
   };
 }
 
@@ -301,19 +325,23 @@ export async function handleGuide(env, body) {
   const ctx = { cat, pool };
   try {
     let out = await callModel(env, SYSTEM, prompt, SCHEMA);
+    let tidied = tidy(out, ctx);
     let checks = gate(out, round, ctx);
     let rewritten = false;
     if (!allPass(checks)) {
       const failed = checks.filter(c => !c.pass).map(c => `${c.label}${c.detail ? ` (${c.detail})` : ''}`).join('; ');
       const retry = await callModel(env, SYSTEM, `${prompt}\n\nYOUR PREVIOUS REPLY FAILED THESE CHECKS: ${failed}. Fix them. Previous reply: ${JSON.stringify(out)}`, SCHEMA);
       rewritten = true;
-      out = retry; checks = gate(retry, round, ctx);
+      out = retry; tidied = tidy(out, ctx); checks = gate(retry, round, ctx);
       if (!allPass(checks)) {
-        const fb = { kind: 'fallback', message: FIXED.fallback, checks, aiUsed: true, rewritten, tools: [], ...meta };
-        if (cat) Object.assign(fb, { ...common(cat, text, pool) });
-        return { status: 200, body: fb };
+        if (cat) {
+          const failedAi = checks.filter(c => !c.pass).map(c => ({ ...c, label: `AI answer held back: ${c.label}` }));
+          return { status: 200, body: { ...codeAnswer(cat, combined, pool, meta, 'The AI\'s answer did not pass every quality check, so it is held back. Here is what Urban Company\'s page and people near you said, picked by code.', failedAi), heldBack: true } };
+        }
+        return { status: 200, body: { kind: 'fallback', message: FIXED.fallback, checks, aiUsed: true, rewritten, tools: [], ...meta } };
       }
     }
+    if (tidied.length) checks.push({ id: 'tidied', label: `Tidied by code: ${[...new Set(tidied)].join('; ')}`, pass: true });
     return { status: 200, body: present(out, checks, { ...meta, rewritten }, combined, pool) };
   } catch (e) {
     const why = e instanceof ModelError ? e.message : 'Something went wrong.';
