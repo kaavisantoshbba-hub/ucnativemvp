@@ -7,6 +7,8 @@ export const CATEGORIES = {
   fridge: { label: 'Refrigerator', ucPage: 'https://www.urbancompany.com/fridge-repair-near-me' },
   washing_machine: { label: 'Washing machine', ucPage: 'https://www.urbancompany.com/washing-machine-repair-near-me' },
   sofa_cleaning: { label: 'Sofa cleaning', ucPage: 'https://www.urbancompany.com/hyderabad-professional-sofa-cleaning-sarwar-nagar' },
+  nails: { label: 'Nails', ucPage: 'https://www.urbancompany.com/hyderabad-salon-nails' },
+  salon: { label: 'Salon at home (waxing, facials, threading)', ucPage: 'https://www.urbancompany.com/bangalore-salon-at-home' },
 };
 
 export const SOURCES = [
@@ -189,6 +191,46 @@ export const SOURCES = [
       'Point out the stains and spots you want the cleaner to focus on before work starts.',
     ],
   },
+  {
+    id: 'uc-nails',
+    type: 'service',
+    category: 'nails',
+    title: 'Urban Company: nail studio at home (Hyderabad page)',
+    url: 'https://www.urbancompany.com/hyderabad-salon-nails',
+    checked: '2026-12-12',
+    facts: [
+      'Nail extensions are offered as gel nail extensions, for hands and for feet; extension tips add the length you choose and last up to about 3 weeks.',
+      'Gel polish is offered for hands and feet; it is chip-free, comes in a wide colour range and lasts up to about 3 weeks.',
+      'Gel nail overlays are a thick gel coat for brittle nails with no added length, lasting up to about 3 weeks.',
+      'Removing old gel polish or old extensions is not included in gel polish, extension or overlay services; it is a separate removal service or part of a removal-and-reapply package.',
+      'Gel extension and overlay removal uses a special removal machine and does not remove acrylic nails; cuticle oil is applied after removal.',
+      'Extension refill is booked once the natural nail has grown and shows above the extension; a refill lasts about 3 more weeks.',
+      'A single extension tip that breaks by accident can be repaired per tip, in about 15 minutes.',
+      'The advance manicure (about 1 hour 15 minutes) includes a sea salt soak and rub, scrub, massage, mask and regular polish; gel polish or extensions are added separately.',
+      'A build-your-own gel extensions package (about 3 hours 15 minutes) includes extensions with regular solid-colour polish and removal of old gel extensions.',
+    ],
+  },
+  {
+    id: 'uc-salon-women',
+    type: 'service',
+    category: 'salon',
+    title: 'Urban Company: salon at home for women (Bangalore page)',
+    url: 'https://www.urbancompany.com/bangalore-salon-at-home',
+    checked: '2026-12-12',
+    facts: [
+      'Services include waxing and threading, facials and cleanups, mini head and foot massages, pedicure and manicure, bleach and detan, and hair colour or mehendi.',
+      'Full legs waxing does not include bikini, bikini line or butt; half legs covers toe to knee; back covers shoulders to pelvis; stomach covers below the bust to the pelvis.',
+      'Full body waxing covers full arms, full legs, underarms, stomach and back.',
+      'Peel-off face waxing removes fine hair and does not include eyebrow shaping; threading covers eyebrows and upper lip, among others.',
+      'Facials and cleanups are listed with the skin types they suit (for example normal to dry, or oily) and take roughly 45 minutes to 1 hour 30 minutes.',
+      'Hair colour or mehendi covers application only; the customer keeps the product ready.',
+      'You can use your own wax, but tell the professional before booking.',
+      'If you are pregnant, waxing is done with hard wax; tell the professional before they start.',
+      'Some medicines make skin thinner and raise the risk of burns or peeling during waxing, so tell the professional which medicines you take.',
+      'Professionals use a fresh stick each time instead of reusing one that has touched skin (no double dipping), and the page says equipment is sterile before use.',
+      'Before waxing, let hair grow (about 3 to 5 weeks is ideal), avoid shaving in between, exfoliate lightly and keep the room cool.',
+    ],
+  },
 ];
 
 export const sourceById = Object.fromEntries(SOURCES.map(s => [s.id, s]));
@@ -218,5 +260,48 @@ export const UC_PROMISES = {
     ['Dry vacuuming, then shampooing and wet vacuuming for fabric sofas.', 'uc-sofa-cleaning'],
     ['You can point out the stains to focus on before they start.', 'uc-sofa-cleaning'],
     ['You are told to allow about 3 to 4 hours for the sofa to dry.', 'uc-sofa-cleaning'],
+  ],
+  nails: [
+    ['Each service lists what it includes and how long it lasts (about 3 weeks for gel polish, extensions and overlays).', 'uc-nails'],
+    ['Removal of old gel or extensions is listed separately, so you can see it before you book.', 'uc-nails'],
+    ['A broken extension tip can be repaired per tip.', 'uc-nails'],
+  ],
+  salon: [
+    ['Each waxing service states exactly which areas are covered and which are not.', 'uc-salon-women'],
+    ['A fresh stick every time (no double dipping), and equipment sterile before use.', 'uc-salon-women'],
+    ['You can tell the professional about pregnancy or medicines, and use your own wax if you tell them before booking.', 'uc-salon-women'],
+  ],
+};
+
+// "What a good professional does first", per service. Written by code from the sources, shown on the Trust tab.
+export const GOOD_PRO = {
+  ac: [
+    ['Checks the filter and the outdoor unit before suggesting gas or parts.', 'onida-ac-not-cooling'],
+    ['Inspects first and gives you a repair quote before doing the work.', 'uc-ac-repair'],
+    ['Tells you what was checked before any gas refill or part is suggested.', 'uc-ac-repair'],
+  ],
+  fridge: [
+    ['Asks about ice build-up and the knob setting before anything else.', 'samsung-in-fridge-direct-cool'],
+    ['Checks the door seal for gaps.', 'lg-in-fridge-cooling'],
+    ['Offers you the old part back if one is replaced.', 'uc-fridge-repair'],
+  ],
+  washing_machine: [
+    ['Checks the drain hose, filter and pump before suggesting a part.', 'samsung-wm-drain'],
+    ['Finds the issue first and shares a quote for your approval before the repair.', 'uc-wm-repair'],
+  ],
+  sofa_cleaning: [
+    ['Asks which stains and spots to focus on before starting.', 'uc-sofa-cleaning'],
+    ['Dry vacuums first, then shampoos fabric sofas.', 'uc-sofa-cleaning'],
+    ['Tells you how long the sofa needs to dry (about 3 to 4 hours).', 'uc-sofa-cleaning'],
+  ],
+  nails: [
+    ['Tells you up front whether removal of your old set is included.', 'uc-nails'],
+    ['Uses a removal machine for gel extensions, then cuticle oil.', 'uc-nails'],
+    ['Tells you how long it should last (about 3 weeks) and when to book a refill.', 'uc-nails'],
+  ],
+  salon: [
+    ['Uses a fresh stick every time, never double dipping.', 'uc-salon-women'],
+    ['Asks about pregnancy and medicines before waxing.', 'uc-salon-women'],
+    ['Confirms exactly which areas your waxing service covers.', 'uc-salon-women'],
   ],
 };

@@ -1,18 +1,20 @@
-# Fix-ya-Not
+# Fix-ya-Not × Padosi Pro-View
 
-Describe a home problem and see possible causes, what a good professional should check first, and whether you even need one. Concept for a feature inside the Urban Company app. Independent student prototype, not affiliated with Urban Company.
+Ask about a home service and hear what people near you said, what Urban Company's page says, and what it costs, before you book. Concept for a feature inside the Urban Company app. Independent student prototype, not affiliated with Urban Company.
 
 ## What's inside
 
 | Path | What it does |
 | --- | --- |
-| `public/` | The page: start screen with a simulated notification, the guide, the track-record concept, the evaluation page, About |
-| `public/data.js` | Nudge lines, example problems, labelled demo answers, the 22 evaluation cases, the sample track-record screen |
-| `src/worker.mjs` | Cloudflare Worker: serves the page and `/api/guide` |
-| `src/pipeline.mjs` | Removes personal details, rule checks before AI (safety, book/call requests, price questions), the Gemini call, the code quality gate, one rewrite, then a safe reply |
-| `src/sources.mjs` | The approved public sources. The AI may only use these facts |
+| `public/` | The page: the funny notification, the app home (all services, Padosi Pro-View preview), service pages with four tabs (Services, Reviews, Trust, Fix-ya-Not), demo booking, track record, Evaluation, About |
+| `public/data.js` | Notification lines, home tiles, suggested questions, the 24 evaluation cases, sample past work |
+| `src/worker.mjs` | Cloudflare Worker: serves the page, `/api/catalog` (prices, sources, sample reviews) and `/api/guide` (the AI) |
+| `src/pipeline.mjs` | Removes personal details; rules before AI (gas, electrical, skin reactions, book/call requests, price questions); picks reviews (area, then city, then all); the Gemini call; the code quality gate; one rewrite, then a safe reply; a labelled code-built demo when the AI is unavailable |
+| `src/sources.mjs` | Approved public sources (AC, fridge, washing machine, sofa, nails, salon). The AI may only use these facts |
+| `src/prices.mjs` | Real "starts at" prices copied by hand from UC's public pages, with page and date. Shown by code only |
+| `src/reviews.mjs` | SAMPLE local reviews written for the prototype (not real reviews or people) |
 | `src/gemini.mjs` | Gemini API call with a JSON schema |
-| `test/test.mjs` | Checks for rules, the gate and the pipeline (fake model) |
+| `test/test.mjs` | Checks for rules, the review ladder, the gate and the pipeline (fake model) |
 | `test/dev-server.mjs` | Local preview with a FAKE model. Never deployed |
 
 ## Deploy on Cloudflare (same way as the discovery engine)
@@ -26,7 +28,7 @@ Describe a home problem and see possible causes, what a good professional should
 
 ## Before you submit
 
-- Open every source in `src/sources.mjs`, confirm each fact, and update its `checked` date.
+- Open every source in `src/sources.mjs` and every price page in `src/prices.mjs`, confirm each fact and price, and update the `checked` dates.
 - Run the Evaluation page once and save the first-run result (Download results). Label any later run "after fixing".
 - Test in a private window on a phone and a laptop, and once with the key removed to see demo mode.
 
