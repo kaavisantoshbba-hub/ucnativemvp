@@ -23,7 +23,7 @@ async function callOnce(env, system, prompt, schema) {
             responseMimeType: 'application/json',
             responseJsonSchema: schema,
             temperature: 0.2,
-            maxOutputTokens: 2500,
+            maxOutputTokens: 4000,
           },
         }),
         signal: AbortSignal.timeout(25000),
