@@ -26,6 +26,11 @@ Ask about a home service and hear what people near you said, what Urban Company'
 5. If the deploy complains about the rate limiter, change `namespace_id` in `wrangler.jsonc` to another unused number.
 6. Open `https://<your-worker>.workers.dev/api/status`. It should say `"live": true`.
 
+## Two links
+
+- Mentors: `https://<your-worker>.workers.dev/` (guided tour, side panel with checks, Evaluation).
+- User testers: `https://<your-worker>.workers.dev/?mode=test` (just the app with a short "Try these" tour, no Evaluation or checks panel, still labelled as a prototype).
+
 ## Before you submit
 
 - Open every source in `src/sources.mjs` and every price page in `src/prices.mjs`, confirm each fact and price, and update the `checked` dates.

@@ -5,6 +5,9 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ?mode=test = clean link for user testers: no tour, no side panel, no Evaluation or About menu.
+  const TEST = new URLSearchParams(location.search).get('mode') === 'test';
+  if (TEST) document.body.classList.add('testmode');
 
   const state = { cat: null, area: 'Kondapur', chats: {}, last: null, live: null, model: null, note: '', dirs: '', booked: false, bookedCat: null, depth: 0 };
   let C = null; // catalog from /api/catalog
@@ -283,7 +286,7 @@
     if (Date.now() - t0 < 700) await sleep(700 - (Date.now() - t0));
     document.getElementById('typing')?.remove();
     if (!r.ok) { push(cat, `<div class="msg bot"><div class="notice bad"><strong>Couldn't answer right now.</strong> ${esc(r.data.error || 'Please try again in a minute.')}</div></div>`); return; }
-    const d = r.data; d._q = extra.orig || text;
+    const d = r.data; d._q = extra.orig || text; tick('ask');
     if (d.summary) state.chats[cat].ctx = `Customer asked: ${d._q}. Fix-ya-Not answered: ${d.summary}`.slice(0, 600);
     push(cat, renderBot(d));
     if (['service_info', 'answer'].includes(d.kind)) state.last = d;
@@ -333,6 +336,7 @@
       <details class="checked"><summary>What was checked (${(d.checks || []).filter(c => c.pass).length}/${(d.checks || []).length} passed)</summary>
         <ul class="checks">${(d.checks || []).map(c => `<li><span class="mark ${c.pass ? 'ok' : 'no'}">${c.pass ? '✓' : '✗'}</span>${esc(c.label)}</li>`).join('')}</ul>
         ${d.sourcesUsed?.length ? `<p class="mini">Sources</p><ul class="points small">${d.sourcesUsed.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> · checked ${esc(s.checked)}</li>`).join('')}</ul>` : ''}
+        <p class="small"><a href="#/eval">How this is tested →</a></p>
       </details>
       <p class="tiny">Not a diagnosis. Fix-ya-Not never books, pays or contacts anyone.</p>
     </div>`;
@@ -368,7 +372,8 @@
       <p class="small">Sources chosen: ${toolChips(d.tools)}</p>
       ${d.scope ? `<p class="small">Reviews: ${esc(d.scope.label)}${d.scope && d.scope.scope !== 'area' ? ' (fewer than ' + C.areaMin + ' near you, so it widened and said so)' : ''}</p>` : ''}
       <ul class="checks">${(d.checks || []).map(c => `<li><span class="mark ${c.pass ? 'ok' : 'no'}">${c.pass ? '✓' : '✗'}</span><span>${esc(c.label)}</span></li>`).join('')}</ul>
-      ${d.sourcesUsed?.length ? `<h3 style="margin-top:12px">Sources</h3><ul class="points small">${d.sourcesUsed.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a><br>checked ${esc(s.checked)}</li>`).join('')}</ul>` : ''}`);
+      ${d.sourcesUsed?.length ? `<h3 style="margin-top:12px">Sources</h3><ul class="points small">${d.sourcesUsed.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a><br>checked ${esc(s.checked)}</li>`).join('')}</ul>` : ''}
+      <p style="margin-top:12px"><a class="btn secondary small-btn" href="#/eval">See how every answer is tested (24 cases) →</a></p>`);
   }
   function setSide(html) { const s = document.getElementById('side'); if (s) s.innerHTML = html; }
 
@@ -508,6 +513,20 @@
       </div>`;
   }
 
+  // ---------- Guided tour (hidden for testers): always visible, ticks off as steps are done ----------
+  const TOUR = TEST
+    ? [['start', 'The notification', '#/?'], ['ask', 'Ask Fix-ya-Not', null], ['trust', 'Trust tab', null], ['reviews', 'Reviews', null], ['book', 'Book (demo)', null]]
+    : [['start', 'Notification', '#/'], ['ask', 'Ask Fix-ya-Not', null], ['trust', 'Trust tab', null], ['book', 'Demo booking', null], ['eval', 'Evaluation', '#/eval'], ['about', 'How it works', '#/about']];
+  let done = {}; const TKEY = TEST ? 'fyn-tour-test' : 'fyn-tour'; try { done = JSON.parse(localStorage.getItem(TKEY) || '{}'); } catch { done = {}; }
+  function tick(k) { if (done[k]) return; done[k] = 1; try { localStorage.setItem(TKEY, JSON.stringify(done)); } catch {} drawTour(); }
+  function drawTour() {
+    const cat = state.cat || 'nails';
+    const href = { ask: `#/app/s/${cat}/fyn`, trust: `#/app/s/${cat}/trust`, reviews: `#/app/s/${cat}/reviews`, book: `#/app/book/${cat}` };
+    const el = document.getElementById('tour'); if (!el) return;
+    el.innerHTML = `<span class="tour-t">${TEST ? 'Try these' : 'Guided tour'}</span>${TOUR.map(([k, l, h], i) => `<a class="step${done[k] ? ' done' : ''}${k === 'eval' ? ' key' : ''}" href="${h === '#/?' ? '#/' : h || href[k]}"><span class="n">${done[k] ? '✓' : i + 1}</span>${l}</a>`).join('')}`;
+  }
+  window.fynTick = tick;
+
   // ---------- Router with transitions ----------
   function route() {
     const h = location.hash || '#/';
@@ -519,6 +538,13 @@
     state.depth = depth;
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', (a.dataset.nav === 'start' && parts[0] === '') || a.dataset.nav === parts[0]));
     const keepScroll = prevKey && prevKey.startsWith('#/app/s/') && state.key.startsWith('#/app/s/') && prevKey.split('/')[3] === state.key.split('/')[3];
+    if (parts[0] === '') tick('start');
+    if (parts[1] === 's' && parts[3] === 'trust') tick('trust');
+    if (parts[1] === 'book') tick('book');
+    if (parts[1] === 's' && parts[3] === 'reviews') tick('reviews');
+    if (parts[0] === 'eval') tick('eval');
+    if (parts[0] === 'about') tick('about');
+    drawTour();
     if (parts[0] === '') viewStart();
     else if (parts[0] === 'app' && !parts[1]) viewHome();
     else if (parts[0] === 'app' && parts[1] === 's') viewService(parts[2], parts[3] || 'fyn');
