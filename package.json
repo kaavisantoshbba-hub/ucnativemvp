@@ -1,6 +1,0 @@
-{
-  "name": "fix-ya-not",
-  "private": true,
-  "type": "module",
-  "scripts": { "test": "node test/test.mjs", "preview": "node test/dev-server.mjs" }
-}
