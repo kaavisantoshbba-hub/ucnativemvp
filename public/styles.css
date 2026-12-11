@@ -352,3 +352,7 @@ body.testmode a[href="#/eval"], body.testmode a[href="#/about"] { display: none 
 @keyframes glow { 0%, 100% { box-shadow: 0 12px 24px -14px rgba(11,122,104,.9); } 50% { box-shadow: 0 0 0 6px rgba(255,216,107,.75), 0 12px 24px -14px rgba(11,122,104,.9); } }
 .ppv-card.glow { animation: glow 1.4s ease-in-out .4s 3; }
 @media (prefers-reduced-motion: reduce) { .coach, .ppv-card.glow { animation: none; } }
+
+.rot-label { margin: 12px 0 -4px; font-size: 12.5px; font-weight: 700; color: #ffe7a3; }
+.parts { display: grid; gap: 5px; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.parts > span { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

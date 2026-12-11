@@ -15,7 +15,7 @@
   const SHORT = { ac: 'AC', fridge: 'fridge', washing_machine: 'washing machine', sofa_cleaning: 'sofa cleaning', nails: 'nails', salon: 'salon' };
   const TITLE = { ac: 'AC service & repair', fridge: 'Refrigerator repair', washing_machine: 'Washing machine repair', sofa_cleaning: 'Sofa & carpet cleaning', nails: 'Nail studio for women', salon: 'Salon Prime for women' };
   const ICON = Object.fromEntries(window.HOME_TILES.filter(t => t.cat).map(t => [t.cat, t.icon]));
-  const TOOL = { neighbours: ['Neighbours', 't-nb'], uc_facts: ['UC facts', 't-uc'], troubleshooting: ['Troubleshooting', 't-tr'], prices: ['Prices', 't-pr'], safety: ['Safety rule', 't-sf'] };
+  const TOOL = { neighbours: ['Padosi Pro-View', 't-nb'], uc_facts: ['UC facts', 't-uc'], troubleshooting: ['Troubleshooting', 't-tr'], prices: ['Prices', 't-pr'], safety: ['Safety rule', 't-sf'] };
   const toolChips = tools => (tools || []).filter(t => TOOL[t]).map(t => `<span class="tool ${TOOL[t][1]}">${TOOL[t][0]}</span>`).join('');
   const srcLink = s => s ? `<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.title)} · checked ${esc(s.checked)}">Source ↗</a>` : '';
   const stars = n => `<span class="stars" aria-label="${n} out of 5">${'★'.repeat(n)}<span class="dim">${'★'.repeat(5 - n)}</span></span>`;
@@ -142,8 +142,9 @@
         <p class="hello">Home services, at home</p>
         <div class="search" aria-hidden="true">🔍 Search for "nail extensions"</div>
         ${state.fromNotif ? `<div class="coach" role="note">👇 <strong>Fix-ya-Not lives here</strong>, and in the <strong>★ Fix-ya-Not</strong> tab of every service.</div>` : ''}
-        <section class="ppv-card${state.fromNotif ? ' glow' : ''}" aria-label="Padosi Pro-View preview">
-          <div class="ppv-head"><span class="ppv-badge">New</span><div><p class="ppv-title">Padosi Pro-View</p><p class="ppv-sub">What people near you said, before you book</p></div></div>
+        <section class="ppv-card${state.fromNotif ? ' glow' : ''}" aria-label="Fix-ya-Not">
+          <div class="ppv-head"><span class="ppv-badge">New</span><div><p class="ppv-title">Fix-ya-Not</p><p class="ppv-sub">Ask anything before you book. Answers come from Urban Company's page and from people near you.</p></div></div>
+          <p class="rot-label">🏘️ Padosi Pro-View · what people near you said</p>
           <div class="ppv-rot" id="rot"></div>
           <button class="btn ppv-btn" id="rotgo">Ask Fix-ya-Not &rarr;</button>
         </section>
@@ -154,7 +155,7 @@
         <p class="tiny" style="margin-top:12px">Service names as listed on urbancompany.com (India), 12 Dec 2026. Six work in this prototype; the rest are shown for context.</p>
       </div>`, {
       title: '<strong>Home</strong>',
-      side: sideBox('What you are seeing', `<ul class="points small"><li>The app home, in our own neutral style (not Urban Company's branding).</li><li><strong>Padosi Pro-View preview:</strong> a rotating line from sample reviews near you. Tap the 📍 chip to switch area.</li><li>Six services work. Open one to see the four tabs.</li></ul>`),
+      side: sideBox('What you are seeing', `<ul class="points small"><li>The app home, in our own neutral style (not Urban Company's branding).</li><li><strong>Fix-ya-Not card:</strong> the assistant, with a rotating Padosi Pro-View line (what people near you said, from sample reviews). Tap the 📍 chip to switch area.</li><li>Six services work. Open one to see the four tabs.</li></ul>`),
     });
     document.querySelectorAll('.tile.off').forEach(b => b.onclick = () => toast(`${b.dataset.name} is not in this prototype yet`));
     const base = ['nails', 'salon', 'ac', 'sofa_cleaning', 'fridge', 'washing_machine'];
@@ -248,7 +249,9 @@
     const chat = state.chats[cat] || (state.chats[cat] = []);
     document.getElementById('pane').innerHTML = `
       <div class="fyn">
-        <div class="fyn-head"><p class="ppv-title dark">Fix-ya-Not <span class="ppv-x">× Padosi Pro-View</span></p><p class="small">What people near you said, what Urban Company's page says, and what it costs, before you book.</p></div>
+        <div class="fyn-head"><p class="ppv-title dark">Fix-ya-Not <span class="ppv-x">· ask before you book</span></p>
+          <p class="small">Every answer shows:</p>
+          <div class="parts"><span><span class="tool t-uc">UC facts</span> what Urban Company's page says</span><span><span class="tool t-nb">Padosi Pro-View</span> what people near you said, good and bad</span><span><span class="tool t-pr">Prices</span> real prices from UC's page</span></div></div>
         <div class="msgs" id="msgs" aria-live="polite">
           <div class="msg bot"><p>Ask me anything about <strong>${esc(SHORT[cat])}</strong>. I'll answer from what people near ${esc(state.area)} said and from Urban Company's page, and show you the sources.</p></div>
         </div>
@@ -264,7 +267,7 @@
     q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 120) + 'px'; });
     q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('composer').requestSubmit(); } });
     document.getElementById('composer').onsubmit = e => { e.preventDefault(); const v = q.value.trim(); if (v.length < 3) return toast('Type a question first'); q.value = ''; q.style.height = 'auto'; ask(cat, v); };
-    setSide(state.last && state.last.category === cat ? checkedPanel(state.last) : sideBox('★ Fix-ya-Not (new)', `<ul class="points small"><li>One assistant. It picks the right source for each question: <span class="tool t-nb">Neighbours</span> <span class="tool t-uc">UC facts</span> <span class="tool t-tr">Troubleshooting</span> <span class="tool t-pr">Prices</span> or a fixed <span class="tool t-sf">Safety rule</span>.</li><li>Reviews come from your area if there are at least ${C.areaMin}; otherwise it says so and widens to the city.</li><li>Every answer passes code checks before you see it. They show here.</li></ul>`));
+    setSide(state.last && state.last.category === cat ? checkedPanel(state.last) : sideBox('★ Fix-ya-Not (new)', `<ul class="points small"><li>Fix-ya-Not is the assistant. Padosi Pro-View is the part of each answer that shows what people near you said. For each question it picks the right sources: <span class="tool t-nb">Padosi Pro-View</span> <span class="tool t-uc">UC facts</span> <span class="tool t-tr">Troubleshooting</span> <span class="tool t-pr">Prices</span> or a fixed <span class="tool t-sf">Safety rule</span>.</li><li>Reviews come from your area if there are at least ${C.areaMin}; otherwise it says so and widens to the city.</li><li>Every answer passes code checks before you see it. They show here.</li></ul>`));
     const s = document.getElementById('screen'); if (chat.length) s.scrollTop = s.scrollHeight;
   }
 
@@ -320,7 +323,7 @@
       ${d.summary ? `<p class="ans-sum">${esc(d.summary)}</p>` : ''}
       ${d.straight?.length ? `<section class="blk"><p class="blk-t"><span class="tool t-uc">UC facts</span> Straight answer</p><ul class="points">${d.straight.map(x => `<li>${esc(x.text)} ${srcLink(x.source)}</li>`).join('')}</ul></section>` : ''}
       ${hasPadosi ? `<section class="blk ppv">
-        <p class="blk-t"><span class="tool t-nb">Neighbours</span> Padosi Pro-View</p>
+        <p class="blk-t"><span class="tool t-nb">Padosi Pro-View</span> What people near you said</p>
         <p class="scope ${sc.scope === 'area' ? '' : 'wide'}">${sc.scope === 'area' ? '📍' : '↔'} ${esc(sc.label || '')} <span class="label-sample">Sample reviews</span></p>
         ${pv.good.length ? `<p class="mini">What people liked</p><ul class="plain">${pv.good.map(p => `<li>👍 ${esc(p.text)} ${refs(p)}</li>`).join('')}</ul>` : ''}
         ${pv.bad.length ? `<p class="mini">Heads-up</p><ul class="plain">${pv.bad.map(p => `<li>⚠️ ${esc(p.text)} ${refs(p)}</li>`).join('')}</ul>` : ''}
