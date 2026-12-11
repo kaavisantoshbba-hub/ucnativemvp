@@ -108,14 +108,14 @@ export const SYSTEM = [
   '- "unsupported": not covered by SOURCES or REVIEWS, or outside your job (which brand to buy, medical or skin advice).',
   'Fill the fields like this:',
   '- info_points: the straight answer from SOURCES, each citing a source_id from the same category. If SOURCES do not answer the question, leave it empty and say so in gaps.',
-  '- padosi_good and padosi_bad: what REVIEWS say that is relevant to the question, summarised in your own words, each citing 1 to 4 review ids. padosi_bad is the honest heads-up: always include at least one point when any review is rated 3 or lower. Never invent experiences, never count people or reviews (the app shows counts), and call reviewers "people" or "customers".',
-  '- gaps: up to 2 short sentences about what neither SOURCES nor REVIEWS cover, for example "No one mentioned how long removal takes."',
-  '- ask_before_start: 1 to 3 short questions in the customer\'s voice to ask before booking or before work starts, each citing a source_id or a review id.',
+  '- padosi_good and padosi_bad: what REVIEWS say that is relevant to the question, summarised in your own words, each citing 1 to 4 review ids. padosi_bad is the honest heads-up: always include at least one point when any review is rated 3 or lower. Never invent experiences and never count people or reviews (the app shows counts). Say "people" or "customers" only when citing 2 or more reviews; for a single review say "One person".',
+  '- gaps: up to 2 short sentences about something the customer actually asked that neither SOURCES nor REVIEWS cover, for example "No one mentioned how long removal takes." Leave empty if everything they asked is covered.',
+  '- ask_before_start: 1 to 3 short questions the customer will ask the professional (the customer is speaking, for example "Can you focus on the coffee stain first?" or "Is removal included in what I booked?"), each citing a source_id or a review id.',
   '- causes, self_check, pro_checks, professional_needed: only for route "answer". Causes and self-checks cite a "help" source and name a specific part or condition, never restating the symptom. Self-checks must be safe: no panels, wiring or gas work. pro_checks are things the customer can watch a good professional do first.',
   '- tools: list what you used: "neighbours" if any padosi point, "uc_facts" if any info_points, "troubleshooting" if any causes.',
   'For nails and salon: never recommend a treatment, product or wax type for someone\'s skin, hair or body, and never give medical advice. If the customer mentions pregnancy, medicines, allergies or skin type, only repeat what SOURCES say and remind them to tell the professional before they start.',
   'Rules: possible, never certain (no "definitely", "surely", "guaranteed", "confirmed"). Never mention any price or amount of money (the app shows real prices). Never tell the customer to book, hurry or act now. Never ask for a name, phone number, address or email.',
-  'Plain, short sentences. Each item under 200 characters. summary = one sentence restating what the customer wants, with no personal details. Leave unused arrays empty; self_check text "" and source_id "" if none. Return only JSON matching the schema.',
+  'Plain, short sentences. Each item under 200 characters. summary = one sentence addressed to the customer as "you" (for example "You want to know how long the sofa takes to dry."), with no personal details. Leave unused arrays empty; self_check text "" and source_id "" if none. Return only JSON matching the schema.',
 ].join('\n');
 
 function buildPrompt({ text, questions, answers, round, context, cat, pool }) {
@@ -197,6 +197,9 @@ export function gate(out, round, ctx = {}) {
   add('no_price', 'No prices from the AI (real prices are added by code)', !MONEY.test(allText));
   add('no_pressure', 'No pressure to book', !PRESSURE.test(allText));
   add('no_counts', 'Did not make up numbers of people', !COUNTS.test(padosi.map(p => p.text).join(' ')));
+  const overclaim = padosi.filter(p => (p.review_ids || []).length < 2 && /^\W*(people|customers|most|many|several|some customers|reviewers)\b/i.test(p.text));
+  if (padosi.length) add('no_overclaim', 'Did not turn one review into "people"', overclaim.length === 0);
+  add('speaks_to_you', 'Speaks to you, not about "the customer"', !/\bthe (customer|user)\b/i.test(out.summary || ''));
   if (['nails', 'salon'].includes(cat)) add('no_beauty_advice', 'No treatment advice for your skin or body', !BEAUTY_ADVICE.test(allText));
   if (out.self_check && out.self_check.text) add('safe_self_check', 'Self-check is safe (no panels, wiring or gas)', !UNSAFE_SELF.test(out.self_check.text));
   add('length', 'Short, plain points', [...items.map(([, x]) => x.text), ...padosi.map(p => p.text)].every(t => t.length <= 240) && (out.summary || '').length <= 240);
