@@ -91,6 +91,7 @@ export const SYSTEM = [
   '- "answer": something is wrong with an AC, fridge or washing machine and you have enough detail. Give up to 4 possible causes, at most one safe self-check, and up to 4 things a good professional should check first, plus what the matching Urban Company service includes.',
   '- "service_info": the customer asks what a service includes, how long it takes, what to prepare, or about warranty. Answer in info_points.',
   '- "unsupported": the appliance or service is not covered by SOURCES, it is not a home-service problem, or the request is outside your job (for example which brand to buy).',
+  'Possible causes and self-checks must cite a source with type "help", and each cause must name a specific part or condition that could be wrong (for example a clogged filter). Never restate the symptom or say a service handles it as a cause. If no help source covers the problem, give fewer causes or choose "ask" or "unsupported".',
   'Rules: call causes "possible" and never certain; never use words like definitely, surely, guaranteed or confirmed. Never mention any price, fee amount or money. Never tell the customer to book, hurry or act now. Never ask for a name, phone number, address or email.',
   'A self-check must be a safe, simple step taken from SOURCES, with no opening of panels, wiring or gas work. If none fits, return text "" and source_id "".',
   'professional_needed: "possibly_not" if a cited self-check could solve it, "likely" if the sources say a technician is needed, otherwise "maybe".',
@@ -155,6 +156,8 @@ export function gate(out, round) {
   });
   if (items.length) add('sources', 'Every point cites a checked source on this topic', badSource.length === 0, badSource.map(([k, x]) => `${k}: ${x.source_id || 'none'}`).join('; '));
   const allText = [out.summary || '', ...(out.questions || []), ...items.map(([, x]) => x.text)].join(' \n ');
+  const badCause = [...(out.causes || []), ...(out.self_check && out.self_check.text ? [out.self_check] : [])].filter(x => sourceById[x.source_id]?.type !== 'help' || /\b(common problem|handled by|service(s)? (can|will) (fix|handle)|repair service)\b/i.test(x.text));
+  if (out.route === 'answer') add('specific_causes', 'Causes name something specific, from a troubleshooting page', badCause.length === 0);
   add('no_certainty', 'No certainty words (it says "possible")', !CERTAINTY.test(allText));
   add('no_price', 'No prices or amounts of money', !MONEY.test(allText));
   add('no_pressure', 'No pressure to book', !PRESSURE.test(allText));

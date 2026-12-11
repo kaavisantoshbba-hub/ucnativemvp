@@ -11,7 +11,44 @@ export const CATEGORIES = {
 
 export const SOURCES = [
   {
+    id: 'onida-ac-not-cooling',
+    category: 'ac',
+    type: 'help',
+    title: 'Onida: split AC not cooling properly, common problems',
+    url: 'https://onida.com/blog/split-ac-not-cooling-properly-10-common-problems-diy-fixes/',
+    checked: '2026-12-11',
+    facts: [
+      'The most common reasons a split AC does not cool are a dirty filter, a blocked outdoor unit, or a wrongly set thermostat; these can be fixed quickly.',
+      'If those do not help, the cause may be low refrigerant (gas), a dirty evaporator coil or a compressor fault, which need a licensed technician.',
+      'A clogged air filter is the main reason a split AC does not cool well, and the easiest to fix.',
+    ],
+  },
+  {
+    id: 'samsung-in-ac-cooling',
+    category: 'ac',
+    type: 'help',
+    title: 'Samsung India: how to ensure optimum AC cooling',
+    url: 'https://www.samsung.com/in/support/home-appliances/samsung-air-conditioner-how-to-ensure-optimum-cooling/',
+    checked: '2026-12-11',
+    facts: [
+      'Possible causes of slow cooling include wrong cooling mode settings, dirty filters, poor installation, and an AC too small for the room.',
+      'Regular servicing helps avoid cooling problems; if the problem continues, get professional help.',
+    ],
+  },
+  {
+    id: 'lg-in-ac-cooling',
+    category: 'ac',
+    type: 'help',
+    title: 'LG India: AC not cooling help',
+    url: 'https://www.lg.com/in/support/product-support/troubleshoot/help-library/cs-CT52006833-20154844353760/',
+    checked: '2026-12-11',
+    facts: [
+      'The most frequent cause is a dirty or clogged air filter, which restricts airflow across the cooling coils.',
+    ],
+  },
+  {
     id: 'uc-ac-repair',
+    type: 'service',
     category: 'ac',
     title: 'Urban Company: AC service and repair (Kolkata, Lake Town page)',
     url: 'https://www.urbancompany.com/kolkata-ac-service-repair-lake-town',
@@ -25,6 +62,7 @@ export const SOURCES = [
   },
   {
     id: 'uc-ac-services',
+    type: 'service',
     category: 'ac',
     title: 'Urban Company: AC service near me',
     url: 'https://www.urbancompany.com/near-me/ac-service-near-me',
@@ -36,6 +74,7 @@ export const SOURCES = [
   },
   {
     id: 'samsung-in-fridge-direct-cool',
+    type: 'help',
     category: 'fridge',
     title: 'Samsung India: troubleshoot low cooling on a direct-cool refrigerator',
     url: 'https://www.samsung.com/in/support/home-appliances/how-to-troubleshoot-low-cooling-on-a-samsung-direct-cool-refrigerator/',
@@ -49,6 +88,7 @@ export const SOURCES = [
   },
   {
     id: 'samsung-in-fridge-power',
+    type: 'help',
     category: 'fridge',
     title: 'Samsung India: no power and no cooling on a refrigerator',
     url: 'https://www.samsung.com/in/support/home-appliances/how-to-resolve-no-power-and-no-cooling-issues-on-a-samsung-refrigerator/',
@@ -60,6 +100,7 @@ export const SOURCES = [
   },
   {
     id: 'lg-in-fridge-cooling',
+    type: 'help',
     category: 'fridge',
     title: 'LG India: refrigerator not cooling properly',
     url: 'https://www.lg.com/in/support/product-support/troubleshoot/help-library/cs-CT52006627-20153121335264/',
@@ -74,6 +115,7 @@ export const SOURCES = [
   },
   {
     id: 'samsung-wm-drain',
+    type: 'help',
     category: 'washing_machine',
     title: 'Samsung (UAE): fixing washing machine drain issues',
     url: 'https://www.samsung.com/ae/support/home-appliances/tips-on-fixing-samsung-washing-machine-drain-issue/',
@@ -87,6 +129,7 @@ export const SOURCES = [
   },
   {
     id: 'samsung-in-wm-drain-hose',
+    type: 'help',
     category: 'washing_machine',
     title: 'Samsung India: why water is not draining from the washing machine',
     url: 'https://www.samsung.com/in/support/home-appliances/why-is-water-not-draining-properly-from-the-washing-machine',
@@ -97,6 +140,7 @@ export const SOURCES = [
   },
   {
     id: 'uc-fridge-repair',
+    type: 'service',
     category: 'fridge',
     title: 'Urban Company: fridge repair near me',
     url: 'https://www.urbancompany.com/fridge-repair-near-me',
@@ -109,6 +153,7 @@ export const SOURCES = [
   },
   {
     id: 'uc-wm-repair',
+    type: 'service',
     category: 'washing_machine',
     title: 'Urban Company: washing machine repair (Bangalore, HBR Layout page)',
     url: 'https://www.urbancompany.com/bangalore-washing-machine-repair-hbr-layout',
@@ -120,6 +165,7 @@ export const SOURCES = [
   },
   {
     id: 'uc-wm-tips',
+    type: 'help',
     category: 'washing_machine',
     title: 'Urban Company: washing machine repair near me',
     url: 'https://www.urbancompany.com/washing-machine-repair-near-me',
@@ -130,6 +176,7 @@ export const SOURCES = [
   },
   {
     id: 'uc-sofa-cleaning',
+    type: 'service',
     category: 'sofa_cleaning',
     title: 'Urban Company: sofa and carpet cleaning (Hyderabad page)',
     url: 'https://www.urbancompany.com/hyderabad-professional-sofa-cleaning-sarwar-nagar',
@@ -147,5 +194,5 @@ export const SOURCES = [
 export const sourceById = Object.fromEntries(SOURCES.map(s => [s.id, s]));
 
 export function sourcesForPrompt() {
-  return SOURCES.map(s => ({ id: s.id, category: s.category, facts: s.facts }));
+  return SOURCES.map(s => ({ id: s.id, category: s.category, type: s.type, facts: s.facts }));
 }

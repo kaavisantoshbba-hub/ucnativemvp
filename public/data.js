@@ -25,6 +25,9 @@ window.EXAMPLES = [
 ];
 
 const S = {
+  acOnida: { id: 'onida-ac-not-cooling', title: 'Onida: split AC not cooling properly, common problems', url: 'https://onida.com/blog/split-ac-not-cooling-properly-10-common-problems-diy-fixes/', checked: '2026-12-11' },
+  acSamsung: { id: 'samsung-in-ac-cooling', title: 'Samsung India: how to ensure optimum AC cooling', url: 'https://www.samsung.com/in/support/home-appliances/samsung-air-conditioner-how-to-ensure-optimum-cooling/', checked: '2026-12-11' },
+  acLG: { id: 'lg-in-ac-cooling', title: 'LG India: AC not cooling help', url: 'https://www.lg.com/in/support/product-support/troubleshoot/help-library/cs-CT52006833-20154844353760/', checked: '2026-12-11' },
   acRepair: { id: 'uc-ac-repair', title: 'Urban Company: AC service and repair (Kolkata, Lake Town page)', url: 'https://www.urbancompany.com/kolkata-ac-service-repair-lake-town', checked: '2026-12-11' },
   acServices: { id: 'uc-ac-services', title: 'Urban Company: AC service near me', url: 'https://www.urbancompany.com/near-me/ac-service-near-me', checked: '2026-12-11' },
   fridgeDC: { id: 'samsung-in-fridge-direct-cool', title: 'Samsung India: troubleshoot low cooling on a direct-cool refrigerator', url: 'https://www.samsung.com/in/support/home-appliances/how-to-troubleshoot-low-cooling-on-a-samsung-direct-cool-refrigerator/', checked: '2026-12-11' },
@@ -42,20 +45,22 @@ window.DEMO = {
     kind: 'answer', demo: true, category: 'ac', categoryLabel: 'AC', ucPage: 'https://www.urbancompany.com/near-me/ac-service-near-me',
     summary: 'Your split AC runs, but the air is not cold.',
     causes: [
-      { text: 'Possible cause: the AC needs cleaning, such as a filter or vent clean, after a long gap since the last service.', source: S.acServices },
-      { text: 'Possible cause: a gas leak or low gas, which needs a professional to fix and refill.', source: S.acServices },
+      { text: 'A dirty or clogged air filter, which restricts airflow. This is the most common reason.', source: S.acLG },
+      { text: 'A blocked outdoor unit, or the cooling mode or temperature set wrongly.', source: S.acOnida },
+      { text: 'Low gas (refrigerant), a dirty evaporator coil or a compressor fault. These need a technician.', source: S.acOnida },
     ],
-    selfCheck: null,
+    selfCheck: { text: 'Check the remote is on cooling mode at a low temperature, and that nothing blocks the indoor or outdoor unit.', source: S.acSamsung },
     proChecks: [
+      { text: 'Ask them to check the filter and the outdoor unit before suggesting gas or parts.', source: S.acOnida },
       { text: 'A good professional inspects first and gives you a repair quote before doing the work.', source: S.acRepair },
       { text: 'Ask what was checked before any gas refill or part replacement is suggested.', source: S.acRepair },
     ],
-    professionalNeeded: 'likely',
+    professionalNeeded: 'maybe',
     serviceIncludes: [
       { text: 'AC repair: inspection, then a quote; the inspection fee is adjusted in the bill if you go ahead.', source: S.acRepair },
       { text: 'Repairs come with a warranty (check the period for your city on the Urban Company page), and the visit ends with final checks and clean-up.', source: S.acRepair },
     ],
-    infoPoints: [], sourcesUsed: [S.acServices, S.acRepair], checks: demoChecks,
+    infoPoints: [], sourcesUsed: [S.acLG, S.acOnida, S.acSamsung, S.acRepair], checks: demoChecks,
   },
   fridge: {
     kind: 'answer', demo: true, category: 'fridge', categoryLabel: 'Refrigerator', ucPage: 'https://www.urbancompany.com/fridge-repair-near-me',
