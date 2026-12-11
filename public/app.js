@@ -318,7 +318,7 @@
     const sc = d.scope || {};
     const repair = d.kind === 'answer';
     return `<div class="msg bot answer" id="${id}">
-      ${d.notice ? `<div class="notice warn tiny-notice"><strong>Demo.</strong> ${esc(d.notice)}</div>` : ''}${pii}
+      ${d.notice ? `<div class="notice warn tiny-notice"><strong>${d.heldBack ? 'Held back.' : 'Demo.'}</strong> ${esc(d.notice)}</div>` : ''}${pii}
       <p class="tools-row">${toolChips(d.tools)}${d.demo ? '<span class="tiny">Built by code</span>' : d.aiUsed ? `<span class="tiny">Live AI${d.rewritten ? ' · rewritten once to pass checks' : ''}</span>` : ''}</p>
       ${d.summary ? `<p class="ans-sum">${esc(d.summary)}</p>` : ''}
       ${d.straight?.length ? `<section class="blk"><p class="blk-t"><span class="tool t-uc">UC facts</span> Straight answer</p><ul class="points">${d.straight.map(x => `<li>${esc(x.text)} ${srcLink(x.source)}</li>`).join('')}</ul></section>` : ''}
@@ -373,7 +373,7 @@
   }
 
   function checkedPanel(d) {
-    const how = d.demo ? '<span class="badge demo">Demo built by code, not live AI</span>' : d.aiUsed ? `<span class="badge live">Live AI${d.model ? ' · ' + esc(d.model) : ''}</span>` : '<span class="badge">Fixed rule, no AI used</span>';
+    const how = d.heldBack ? '<span class="badge demo">AI answer held back · built by code</span>' : d.demo ? '<span class="badge demo">Demo built by code, not live AI</span>' : d.aiUsed ? `<span class="badge live">Live AI${d.model ? ' · ' + esc(d.model) : ''}</span>` : '<span class="badge">Fixed rule, no AI used</span>';
     return sideBox('What was checked', `<p>${how}</p>
       <p class="small">Sources chosen: ${toolChips(d.tools)}</p>
       ${d.scope ? `<p class="small">Reviews: ${esc(d.scope.label)}${d.scope && d.scope.scope !== 'area' ? ' (fewer than ' + C.areaMin + ' near you, so it widened and said so)' : ''}</p>` : ''}
