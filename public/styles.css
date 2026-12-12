@@ -380,3 +380,8 @@ details.more > summary { cursor: pointer; font-weight: 600; font-size: 14px; pad
 .screen .stack, .gallery, .work, .beforeafter, .beforeafter figure { min-width: 0; max-width: 100%; }
 .label-sample { white-space: normal; }
 pre.note { white-space: pre-wrap; word-break: break-word; }
+
+/* Date and time picker */
+.slots.days, .slots.times { flex-wrap: wrap; }
+.slots.days .slot { flex: 0 0 calc(25% - 6px); }
+.slots.times .slot { flex: 0 0 calc(33.3% - 6px); }

@@ -476,8 +476,12 @@
         ${from === 'answer' ? `<p class="tiny picked">Picked from your Fix-ya-Not answer: ${esc(pr.items[sel].name)}. Change it if you like.</p>` : ''}
         <div class="opts">${pr.items.map((i, k) => `<label class="opt"><input type="radio" name="svc" value="${k}" ${k === sel ? 'checked' : ''}><span>${esc(i.name)}</span><strong>${esc(i.price)}</strong></label>`).join('')}</div>
         <p class="tiny">Prices from ${esc(pr.where)}, checked ${esc(pr.checked)}. Your city may differ.</p>
-        <p class="section-title">Pick a slot</p>
-        <div class="slots" role="radiogroup">${[[1, '10:00 AM'], [1, '4:00 PM'], [2, '11:30 AM']].map(([n, h], i) => `<button class="slot${i === 0 ? ' on' : ''}" role="radio" aria-checked="${i === 0}">${esc(day(n))}<br><strong>${esc(h)}</strong></button>`).join('')}</div>
+        <p class="section-title">Pick a date</p>
+        <div class="slots days" role="radiogroup" aria-label="Date">${[0, 1, 2, 3, 4, 5, 6].map(n => `<button class="slot dayb" role="radio" data-d="${n}" aria-checked="false">${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : esc(day(n).split(',')[0])}<br><strong>${esc(day(n).replace(/^[^,]*,\s*/, ''))}</strong></button>`).join('')}</div>
+        <p class="section-title">Pick a time</p>
+        <div class="slots times" id="times" role="radiogroup" aria-label="Time"></div>
+        <p class="tiny" id="earliest"></p>
+        <p class="tiny">Sample slots for the demo. In the app, real availability for your area would show here.</p>
         <label for="note" class="section-title">Note for your professional</label>
         <textarea id="note" maxlength="1500" placeholder="Anything they should know">${esc(notesText(last))}</textarea>
         <label for="dirs" class="section-title">Directions</label>
@@ -485,7 +489,22 @@
         <button class="btn wide" id="confirm">Confirm demo booking</button>
         <div id="bookstatus" aria-live="polite"></div>
       </div>`, { title: 'Book (demo)', back: `#/app/s/${cat}/services`, side: sideBox('Demo booking', '<p class="small">Your Fix-ya-Not notes are pre-filled, so the professional knows what you asked. Nothing is sent anywhere.</p>') });
-    document.querySelectorAll('.slot').forEach(b => b.onclick = () => { document.querySelectorAll('.slot').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked', 'false'); }); b.classList.add('on'); b.setAttribute('aria-checked', 'true'); });
+    // Date and time picker (sample availability): today shows only times at least 2 hours from now.
+    const HOURS = [8, 9.5, 11, 12.5, 14, 15.5, 17, 18.5, 20];
+    const fmt = h => { const hh = Math.floor(h), mm = h % 1 ? '30' : '00'; return `${((hh + 11) % 12) + 1}:${mm} ${hh < 12 ? 'AM' : 'PM'}`; };
+    const nowH = new Date().getHours() + new Date().getMinutes() / 60;
+    const timesFor = d => d === 0 ? HOURS.filter(h => h >= nowH + 2) : HOURS;
+    const pickOne = (sel, el) => { document.querySelectorAll(sel).forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked', 'false'); }); el.classList.add('on'); el.setAttribute('aria-checked', 'true'); };
+    const drawTimes = d => {
+      const t = timesFor(d), box = document.getElementById('times');
+      box.innerHTML = t.length ? t.map(h => `<button class="slot timeb" role="radio" aria-checked="false">${esc(fmt(h))}</button>`).join('') : '<p class="small">No more slots today. Pick another date.</p>';
+      box.querySelectorAll('.timeb').forEach(b => b.onclick = () => pickOne('.timeb', b));
+      const first = box.querySelector('.timeb'); if (first) pickOne('.timeb', first);
+    };
+    document.querySelectorAll('.dayb').forEach(b => b.onclick = () => { pickOne('.dayb', b); drawTimes(Number(b.dataset.d)); });
+    const firstDay = timesFor(0).length ? 0 : 1;
+    pickOne('.dayb', document.querySelector(`.dayb[data-d="${firstDay}"]`)); drawTimes(firstDay);
+    document.getElementById('earliest').textContent = `Earliest sample slot: ${firstDay === 0 ? 'today' : 'tomorrow'}, ${fmt(timesFor(firstDay)[0])}.`;
     document.getElementById('confirm').onclick = async () => {
       state.note = document.getElementById('note').value.trim(); state.dirs = document.getElementById('dirs').value.trim(); state.bookedCat = cat;
       const st = document.getElementById('bookstatus'); document.getElementById('confirm').disabled = true;
