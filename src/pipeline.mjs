@@ -121,9 +121,10 @@ export const SYSTEM = [
   '- "service_info": any question about a covered service: what it includes or not, whether something can be done, how long it takes or lasts, what to prepare, hygiene, or whether people were happy, on time, gentle and so on. Use this for sofa cleaning, nails and salon.',
   '- "unsupported": not covered by SOURCES or REVIEWS, or outside your job (which brand to buy, medical or skin advice).',
   'Fill the fields like this:',
-  '- short_answer: for "answer" and "service_info", one or two plain sentences that directly answer what the customer asked, in order if they asked more than one thing, using only SOURCES and REVIEWS. If something they asked is not covered, say so in a few words. Empty for "ask" and "unsupported".',
+  '- short_answer: for "answer" and "service_info", a medium-length direct answer of 2 to 4 plain sentences (about 300 to 450 characters) that answers what the customer asked, each part in order if they asked more than one thing, using only SOURCES and REVIEWS. Give real information, not just a restatement of the question. If something they asked is not covered, say so in a few words. Empty for "ask" and "unsupported".',
   '- The customer may write in Hindi, Hinglish or English, and may ask several things at once. Answer every part they asked about; never answer only the price.',
-  '- If they ask about getting the same professional again or about a same-day visit, do not write a gap about it: the app adds an honest note itself. Never repeat the same point twice.',
+  '- If they ask about getting the same professional again or about a same-day visit, do not write a gap about it: the app adds an honest note itself. Never repeat the same point twice in one answer.',
+  '- EARLIER IN THIS CONVERSATION shows what you already told them. Do not repeat those points again unless the customer asks about them again; if they do, answer it again in full.',
   '- info_points: the straight answer from SOURCES, each citing a source_id from the same category. If SOURCES do not answer the question, leave it empty and say so in gaps.',
   '- padosi_good and padosi_bad: what REVIEWS say that is relevant to the question, summarised in your own words, each citing 1 to 4 review ids. padosi_bad is the honest heads-up: always include at least one point when any review is rated 3 or lower. Never invent experiences and never count people or reviews (the app shows counts). Say "people" or "customers" only when citing 2 or more reviews; for a single review say "One person".',
   '- gaps: up to 2 short sentences about something the customer actually asked that neither SOURCES nor REVIEWS cover, for example "No one mentioned how long removal takes." Leave empty if everything they asked is covered.',
@@ -315,7 +316,7 @@ export async function handleGuide(env, body) {
   const round = body && body.round === 1 ? 1 : 0;
   const raw = typeof body?.text === 'string' ? body.text.trim() : '';
   const rawAnswers = typeof body?.answers === 'string' ? body.answers.trim() : '';
-  const context = typeof body?.context === 'string' ? body.context.slice(0, 600) : '';
+  const context = typeof body?.context === 'string' ? body.context.slice(0, 1500) : '';
   const questions = Array.isArray(body?.questions) ? body.questions.filter(q => typeof q === 'string').slice(0, 3).map(q => q.slice(0, 200)) : [];
   const area = AREAS.includes(body?.area) ? body.area : AREAS[0];
   const pageCat = CATEGORY_IDS.includes(body?.category) ? body.category : null;

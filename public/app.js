@@ -346,7 +346,7 @@
     document.getElementById('typing')?.remove();
     if (!r.ok) { push(cat, `<div class="msg bot"><div class="notice bad"><strong>Couldn't answer right now.</strong> ${esc(r.data.error || 'Please try again in a minute.')}</div></div>`); return; }
     const d = r.data; d._q = extra.orig || text; tick('ask');
-    if (d.summary) state.chats[cat].ctx = `Customer asked: ${d._q}. Fix-ya-Not answered: ${d.summary}`.slice(0, 600);
+    if (d.summary || d.shortAnswer) state.chats[cat].ctx = `${prev ? prev + '\n' : ''}Customer asked: ${d._q}. Fix-ya-Not answered: ${d.shortAnswer || d.summary}`.slice(-1500);
     push(cat, renderBot(d));
     if (['service_info', 'answer'].includes(d.kind)) state.last = d;
     if (d.checks) setSide(checkedPanel(d));
