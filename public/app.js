@@ -140,7 +140,7 @@
     phone(`
       <div class="home">
         <p class="hello">Home services, at home</p>
-        <form class="search-box" id="search" role="search"><span aria-hidden="true">🔍</span><input id="sq" type="search" autocomplete="off" placeholder='Search a service, or ask "is my AC worth fixing?"' aria-label="Search services or ask a question"></form>
+        <form class="search-box" id="search" role="search"><span aria-hidden="true">🔍</span><input id="sq" type="search" autocomplete="off" placeholder='Search, or ask a question' aria-label="Search services or ask a question"></form>
         <div class="sres" id="sres" aria-live="polite"></div>
         ${state.fromNotif ? `<div class="coach" role="note">👇 <strong>Fix-ya-Not lives here</strong>, and in the <strong>★ Fix-ya-Not</strong> tab of every service.</div>` : ''}
         <section class="ppv-card${state.fromNotif ? ' glow' : ''}" aria-label="Fix-ya-Not">
@@ -163,14 +163,19 @@
     const base = ['nails', 'salon', 'ac', 'sofa_cleaning', 'fridge', 'washing_machine'];
     const cats = state.cat ? [state.cat, ...base.filter(c => c !== state.cat)] : base;
     state.fromNotif = false;
-    let i = 0;
+    let i = 0, paused = false, shown = cats[0];
+    const card = document.querySelector('.ppv-card');
+    ['pointerenter', 'touchstart', 'focusin'].forEach(ev => card.addEventListener(ev, () => { paused = true; }, { passive: true }));
+    ['pointerleave', 'focusout'].forEach(ev => card.addEventListener(ev, () => { paused = false; }));
+    document.getElementById('rotgo').onclick = () => { location.hash = `#/app/s/${shown}/fyn`; };
     const show = () => {
-      const cat = cats[i % cats.length]; i++;
+      if (paused && i > 0) return;
+      const cat = cats[i % cats.length]; i++; shown = cat;
       const p = pool(cat); const good = p.reviews.filter(r => r.rating >= 4); const r = good[(i * 3) % good.length];
       const low = p.reviews.filter(x => x.rating <= 3).length;
       const el = document.getElementById('rot'); if (!el) return clearInterval(timer);
       el.innerHTML = `<div class="rot-in"><p class="rot-q">"${esc(r.text)}"</p><p class="rot-meta">${stars(r.rating)} · someone in ${esc(r.area)} · ${esc(SHORT[cat])} <span class="label-sample">Sample</span></p><p class="rot-meta">${esc(p.label)} · ${low} with a heads-up</p></div>`;
-      document.getElementById('rotgo').onclick = () => { location.hash = `#/app/s/${cat}/fyn`; };
+      const btn = document.getElementById('rotgo'); if (btn) btn.innerHTML = `Ask Fix-ya-Not about ${esc(SHORT[cat])} &rarr;`;
     };
     show(); const timer = setInterval(show, reduced ? 9000 : 4200);
   }
@@ -368,8 +373,8 @@
     return `<div class="msg bot answer" id="${id}">
       ${d.notice ? `<div class="notice warn tiny-notice"><strong>${d.heldBack ? 'Held back.' : 'Demo.'}</strong> ${esc(d.notice)}</div>` : ''}${pii}
       <p class="tools-row">${toolChips(d.tools)}${d.demo ? '<span class="tiny">Built by code</span>' : d.aiUsed ? `<span class="tiny">Live AI${d.rewritten ? ' · rewritten once to pass checks' : ''}</span>` : ''}</p>
-      ${d.summary ? `<p class="ans-sum">${esc(d.summary)}</p>` : ''}
-      ${d.straight?.length ? `<section class="blk"><p class="blk-t"><span class="tool t-uc">UC facts</span> Straight answer</p><ul class="points">${d.straight.map(x => `<li>${esc(x.text)} ${srcLink(x.source)}</li>`).join('')}</ul></section>` : ''}
+      ${d.shortAnswer ? `<div class="short-ans"><p class="mini">In short</p><p>${esc(d.shortAnswer)}</p></div>` : d.summary ? `<p class="ans-sum">${esc(d.summary)}</p>` : ''}
+      ${(d.codeNotes || []).map(n => `<p class="code-note">ℹ️ ${esc(n.text)}${n.kind === 'same_pro' ? ` <a href="#/app/s/${d.category}/trust">See past work →</a>` : ''}</p>`).join('')}
       ${hasPadosi ? `<section class="blk ppv">
         <p class="blk-t"><span class="tool t-nb">Padosi Pro-View</span> What people near you said</p>
         <p class="scope ${sc.scope === 'area' ? '' : 'wide'}">${sc.scope === 'area' ? '📍' : '↔'} ${esc(sc.label || '')} <span class="label-sample">Sample reviews</span></p>
@@ -378,7 +383,10 @@
         ${pv.gaps.length ? `<ul class="plain gaps">${pv.gaps.map(g => `<li>🤷 ${esc(g)}</li>`).join('')}</ul>` : ''}
         ${pv.quoted?.length ? `<details class="quoted"><summary>What they wrote (${pv.quoted.length})</summary><div class="revlist">${pv.quoted.map(reviewCard).join('')}</div></details>` : ''}
       </section>` : ''}
-      ${d.prices ? `<section class="blk"><p class="blk-t"><span class="tool t-pr">Prices</span> What it costs</p>${priceBlock(d.prices, true)}</section>` : ''}
+      ${d.askedPrice && d.prices ? `<section class="blk"><p class="blk-t"><span class="tool t-pr">Prices</span> What it costs</p>${priceBlock(d.prices, true)}</section>` : ''}
+      <details class="blk more"><summary>More detail: Urban Company's page${!d.askedPrice && d.prices ? ', prices' : ''}${d.askBeforeStart?.length ? ', questions to ask' : ''}</summary>
+      ${d.straight?.length ? `<section class="blk"><p class="blk-t"><span class="tool t-uc">UC facts</span> What Urban Company's page says</p><ul class="points">${d.straight.map(x => `<li>${esc(x.text)} ${srcLink(x.source)}</li>`).join('')}</ul></section>` : ''}
+      ${!d.askedPrice && d.prices ? `<section class="blk"><p class="blk-t"><span class="tool t-pr">Prices</span> What it costs</p>${priceBlock(d.prices, true)}</section>` : ''}
       ${repair && d.proChecks?.length ? `<section class="blk"><p class="blk-t">How to tell if the professional knows this job</p><ul class="points">${d.proChecks.map(x => `<li>${esc(x.text)} ${srcLink(x.source)}</li>`).join('')}</ul></section>` : ''}
       ${d.askBeforeStart?.length ? `<section class="blk"><p class="blk-t">Ask before they start</p><ul class="points">${d.askBeforeStart.map(x => `<li>${esc(x.text)} ${x.source ? srcLink(x.source) : x.review ? `<span class="ref">from a ${x.review.rating}★ review</span>` : ''}</li>`).join('')}</ul></section>` : ''}
       ${repair && (d.causes?.length || d.selfCheck) ? `<details class="blk bg"><summary><span class="tool t-tr">Troubleshooting</span> Background: why this might be happening (not a diagnosis)</summary>
@@ -386,6 +394,7 @@
         ${d.selfCheck ? `<p><strong>Safe check first:</strong> ${esc(d.selfCheck.text)} ${srcLink(d.selfCheck.source)}</p>` : ''}
         ${d.professionalNeeded ? `<p><strong>Need a professional?</strong> ${esc(NEED[d.professionalNeeded])}</p>` : ''}
       </details>` : ''}
+      </details>
       <div class="acts"><a class="act" href="#/app/book/${d.category}?i=${svcFromAnswer(d)}&from=answer">Book (demo)</a><button class="act copy" data-id="${id}">Copy notes</button><a class="act" href="#/app/s/${d.category}/trust">See past work</a></div>
       <details class="checked"><summary>What was checked (${(d.checks || []).filter(c => c.pass).length}/${(d.checks || []).length} passed)</summary>
         <ul class="checks">${(d.checks || []).map(c => `<li><span class="mark ${c.pass ? 'ok' : 'no'}">${c.pass ? '✓' : '✗'}</span>${esc(c.label)}</li>`).join('')}</ul>
@@ -408,7 +417,7 @@
 
   function notesText(d) {
     if (!d) return '';
-    const L = [`About: ${d.summary || d._q}`];
+    const L = [`Job: ${TITLE[d.category] || 'Home service'}`];
     if (d.askBeforeStart?.length) L.push('My questions before you start:', ...d.askBeforeStart.map(x => `- ${x.text}`));
     if (d.proChecks?.length) L.push('Please check first:', ...d.proChecks.map(x => `- ${x.text}`));
     if (d.causes?.length) L.push('Possible causes I read about (not a diagnosis):', ...d.causes.map((x, i) => `${i + 1}. ${x.text}`));

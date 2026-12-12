@@ -369,3 +369,14 @@ body.testmode a[href="#/eval"], body.testmode a[href="#/about"] { display: none 
 .sres-ask { background: #111; color: #fff; border-color: #111; font-weight: 600; }
 .sres-pick { text-decoration: underline; }
 .picked { background: #f3f0ff; border-radius: 8px; padding: 6px 8px; }
+
+/* 12 Dec fixes: short answer first, honest notes, collapsed detail, no sideways scroll */
+.short-ans { background: #f1edfd; border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+.short-ans p { margin: 0; }
+.short-ans .mini { margin-bottom: 2px; }
+.code-note { font-size: 14px; background: #fff7e0; border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+details.more > summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 6px 0; }
+.screen { overflow-x: hidden; }
+.screen .stack, .gallery, .work, .beforeafter, .beforeafter figure { min-width: 0; max-width: 100%; }
+.label-sample { white-space: normal; }
+pre.note { white-space: pre-wrap; word-break: break-word; }

@@ -3,17 +3,13 @@
 
 // Each line is tied to the service it opens. At most one a month in the real app, and never about safety problems.
 window.NUDGES = [
-  { cat: 'ac', text: 'Your AC is giving you the cold shoulder? Except it isn\'t cold. See what people near you said before you call anyone.' },
-  { cat: 'ac', text: 'AC humming but not cooling? It\'s singing, not working. Padosi Pro-View has the gossip on who fixes it right.' },
-  { cat: 'fridge', text: 'Ice cream turning into milkshake? Your fridge might be on leave. Ask Fix-ya-Not before you ask the whole colony.' },
-  { cat: 'fridge', text: 'Fridge acting cool? Too cool, or not cool enough? Tell Fix-ya-Not what\'s going on.' },
-  { cat: 'washing_machine', text: 'Washing machine spinning is fine. Washing machine dancing is not. Ask Fix-ya-Not.' },
-  { cat: 'washing_machine', text: 'Clothes coming out wetter than they went in? Your padosis have been there. See what they said.' },
-  { cat: 'sofa_cleaning', text: 'Your sofa is still wearing last Diwali\'s chai. See what people near you said about sofa cleaning.' },
-  { cat: 'nails', text: 'Nails chipping faster than your patience? Hear what your padosis said about nail extensions at home.' },
-  { cat: 'nails', text: 'Extensions or no extensions, that is the question. Padosi Pro-View has the answer.' },
-  { cat: 'salon', text: 'Eyebrows not on speaking terms? See what people near you said about threading at home.' },
-  { cat: 'salon', text: 'Waxing at home: hygienic or horror story? Your neighbours already know. Ask Fix-ya-Not.' },
+  { cat: 'ac', text: 'AC not cooling like before? Before you call anyone, see what people near you said about AC repair.' },
+  { cat: 'ac', text: 'Something off with your AC? Ask Fix-ya-Not your question and see what neighbours said, good and bad.' },
+  { cat: 'fridge', text: 'Fridge not as cold as it should be? Ask Fix-ya-Not and see what people near you said.' },
+  { cat: 'washing_machine', text: 'Washing machine not draining or spinning right? Ask Fix-ya-Not before you decide who to call.' },
+  { cat: 'sofa_cleaning', text: 'Thinking of a sofa clean? See what people near you said about it first.' },
+  { cat: 'nails', text: 'Thinking about nail extensions at home? Ask Fix-ya-Not what\'s included and what people near you said.' },
+  { cat: 'salon', text: 'Wondering about waxing at home? Ask Fix-ya-Not about hygiene and what people near you said.' },
 ];
 
 // Home screen: service names as listed on urbancompany.com (India), 12 Dec 2026. Only six work in this prototype.

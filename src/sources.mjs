@@ -52,9 +52,9 @@ export const SOURCES = [
     id: 'uc-ac-repair',
     type: 'service',
     category: 'ac',
-    title: 'Urban Company: AC service and repair (Kolkata, Lake Town page)',
-    url: 'https://www.urbancompany.com/kolkata-ac-service-repair-lake-town',
-    checked: '2026-12-11',
+    title: 'Urban Company: AC service and repair (Hyderabad page)',
+    url: 'https://www.urbancompany.com/hyderabad-ac-service-repair',
+    checked: '2026-12-12',
     facts: [
       'Common problems the AC repair service handles: water leaking, AC not turning on, little or no cooling, unwanted noise or smell.',
       'AC repair includes an inspection followed by a repair quote, and the inspection fee is adjusted in the bill if the repair is done.',

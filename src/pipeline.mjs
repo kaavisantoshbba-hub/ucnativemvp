@@ -48,7 +48,9 @@ export function isOutOfScope(text) {
 }
 
 const PRICE = /\b(price|prices|cost|costs|charge|charges|how much|kitna|rate card|cheapest|fees?)\b|₹|\brs\.?\s?\d/i;
-const SYMPTOM = /\b(not|isn'?t|doesn'?t|won'?t|stopp?(ed|ing)?|leak\w*|drip\w*|noise|noisy|sound|smell|broken|problem|issue|error|ice|warm|hot|cold|stain|dirty|clog\w*|drain\w*|spin\w*)\b/i;
+const SYMPTOM = /\b(not|isn'?t|doesn'?t|won'?t|stopp?(ed|ing)?|leak\w*|drip\w*|noise|noisy|sound|smell|broken|problem|issue|error|ice|warm|hot|cold|stain|dirty|clog\w*|drain\w*|spin\w*|paani|pani|tapak\w*|tapk\w*|nahi|nahin|kharab|thanda|garam|awaaz|aawaz|band|chal)\b/i;
+// Other things asked in the same message (same day, same person, inclusions, a second question): then it is not a price-only question.
+const OTHER_ASK = /\b(same[- ]day|today|aaj|abhi|tonight|tomorrow|kal|urgent|come|aa sakta|available|availability|slot|same (technician|professional|person|pro|guy|one)|again|include\w*|refill|say no|refuse|inspection|safe|why|kya|kaise|kyun)\b/i;
 export function guessCategory(text) {
   const t = text.toLowerCase();
   if (/\b(ac|a\.c\.|air ?conditioner|split|window ac)\b/.test(t)) return 'ac';
@@ -60,7 +62,19 @@ export function guessCategory(text) {
   return null;
 }
 export function isPriceOnly(text) {
-  return PRICE.test(text) && !SYMPTOM.test(text);
+  const t = String(text);
+  const questions = (t.match(/\?/g) || []).length;
+  return PRICE.test(t) && !SYMPTOM.test(t) && !OTHER_ASK.test(t) && questions <= 1 && t.length <= 90;
+}
+export const ASKS_PRICE = t => PRICE.test(String(t));
+const SAME_PRO = /\bsame (technician|professional|person|pro|guy|one|bhaiya|didi)\b|\b(previous|last|earlier|old) (technician|professional|person|pro)\b|\bwahi\b/i;
+const SAME_DAY = /\bsame[- ]day\b|\btoday\b|\baaj\b|\babhi\b|\btonight\b|\burgent\w*\b|\bright now\b/i;
+// Honest notes added by code for things the AI cannot know.
+export function codeNotes(text) {
+  const notes = [];
+  if (SAME_PRO.test(text)) notes.push({ kind: 'same_pro', text: 'Fix-ya-Not can\'t see who will be assigned. Once someone is assigned, you see their past work and reviews right away, before they arrive.' });
+  if (SAME_DAY.test(text)) notes.push({ kind: 'same_day', text: 'Fix-ya-Not can\'t see live slots. The booking screen shows the earliest times available in your area.' });
+  return notes;
 }
 
 export const FIXED = {
@@ -82,6 +96,7 @@ export const SCHEMA = {
     route: { type: 'string', enum: ROUTES },
     category: { type: 'string', enum: [...CATEGORY_IDS, 'other'] },
     summary: { type: 'string' },
+    short_answer: { type: 'string' },
     questions: { type: 'array', items: { type: 'string' }, maxItems: 3 },
     info_points: { type: 'array', items: item, maxItems: 4 },
     padosi_good: { type: 'array', items: padosiItem, maxItems: 3 },
@@ -93,7 +108,7 @@ export const SCHEMA = {
     pro_checks: { type: 'array', items: item, maxItems: 3 },
     professional_needed: { type: 'string', enum: ['likely', 'maybe', 'possibly_not'] },
   },
-  required: ['route', 'category', 'summary', 'questions', 'info_points', 'padosi_good', 'padosi_bad', 'gaps', 'ask_before_start', 'causes', 'self_check', 'pro_checks', 'professional_needed'],
+  required: ['route', 'category', 'summary', 'short_answer', 'questions', 'info_points', 'padosi_good', 'padosi_bad', 'gaps', 'ask_before_start', 'causes', 'self_check', 'pro_checks', 'professional_needed'],
 };
 
 export const SYSTEM = [
@@ -106,6 +121,9 @@ export const SYSTEM = [
   '- "service_info": any question about a covered service: what it includes or not, whether something can be done, how long it takes or lasts, what to prepare, hygiene, or whether people were happy, on time, gentle and so on. Use this for sofa cleaning, nails and salon.',
   '- "unsupported": not covered by SOURCES or REVIEWS, or outside your job (which brand to buy, medical or skin advice).',
   'Fill the fields like this:',
+  '- short_answer: for "answer" and "service_info", one or two plain sentences that directly answer what the customer asked, in order if they asked more than one thing, using only SOURCES and REVIEWS. If something they asked is not covered, say so in a few words. Empty for "ask" and "unsupported".',
+  '- The customer may write in Hindi, Hinglish or English, and may ask several things at once. Answer every part they asked about; never answer only the price.',
+  '- If they ask about getting the same professional again or about a same-day visit, do not write a gap about it: the app adds an honest note itself. Never repeat the same point twice.',
   '- info_points: the straight answer from SOURCES, each citing a source_id from the same category. If SOURCES do not answer the question, leave it empty and say so in gaps.',
   '- padosi_good and padosi_bad: what REVIEWS say that is relevant to the question, summarised in your own words, each citing 1 to 4 review ids. padosi_bad is the honest heads-up: always include at least one point when any review is rated 3 or lower. Never invent experiences and never count people or reviews (the app shows counts). Say "people" or "customers" only when citing 2 or more reviews; for a single review say "One person".',
   '- gaps: up to 2 short sentences about something the customer actually asked that neither SOURCES nor REVIEWS cover, for example "No one mentioned how long removal takes." Leave empty if everything they asked is covered.',
@@ -187,7 +205,7 @@ export function gate(out, round, ctx = {}) {
   const items = out.route === 'ask' || out.route === 'unsupported' ? [] : sourced(out);
   const badSource = items.filter(([, x]) => { const s = sourceById[x.source_id]; return !s || s.category !== cat; });
   if (items.length) add('sources', 'Every fact cites a checked source on this topic', badSource.length === 0, badSource.map(([k, x]) => `${k}: ${x.source_id || 'none'}`).join('; '));
-  const allText = [out.summary || '', ...(out.questions || []), ...items.map(([, x]) => x.text), ...padosi.map(p => p.text), ...(out.gaps || []), ...(out.ask_before_start || []).map(x => x.text)].join(' \n ');
+  const allText = [out.summary || '', out.short_answer || '', ...(out.questions || []), ...items.map(([, x]) => x.text), ...padosi.map(p => p.text), ...(out.gaps || []), ...(out.ask_before_start || []).map(x => x.text)].join(' \n ');
   add('no_certainty', 'No certainty words (it says "possible")', !CERTAINTY.test(allText));
   add('no_price', 'No prices from the AI (real prices are added by code)', !MONEY.test(allText));
   add('no_pressure', 'No pressure to book', !PRESSURE.test(allText));
@@ -253,6 +271,9 @@ function present(out, checks, meta, text, pool) {
   return {
     ...base, ...common(out.category, text, pool),
     summary: out.summary,
+    shortAnswer: out.short_answer || '',
+    askedPrice: ASKS_PRICE(text),
+    codeNotes: codeNotes(text),
     straight: mapItems(out.info_points),
     padosi: { good: mapP(out.padosi_good), bad: mapP(out.padosi_bad), gaps: out.gaps || [], quoted: quoteIds.map(id => pub(reviewById[id])).filter(Boolean) },
     askBeforeStart: (out.ask_before_start || []).map(x => ({ text: x.text, source: srcObj(x.source_id), review: pub(reviewById[x.source_id]) })),
@@ -280,6 +301,7 @@ export function codeAnswer(cat, text, pool, meta, notice, extraChecks = []) {
   return {
     kind: 'service_info', demo: true, aiUsed: false, notice, ...meta, ...common(cat, text, pool),
     summary: `Here is what Urban Company's page and people nearby say about ${CATEGORIES[cat].label.toLowerCase()}.`,
+    shortAnswer: '', askedPrice: ASKS_PRICE(text), codeNotes: codeNotes(text),
     straight: promises,
     padosi: { good: good.map(r => ({ text: `"${r.text}"`, reviews: [pub(r)] })), bad: bad.map(r => ({ text: `"${r.text}"`, reviews: [pub(r)] })), gaps: ['These are reviews as written, picked by matching words in your question.'], quoted: [...good, ...bad].map(pub) },
     askBeforeStart: [], causes: [], selfCheck: null, proChecks: [], professionalNeeded: null,
