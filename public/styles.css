@@ -385,3 +385,7 @@ pre.note { white-space: pre-wrap; word-break: break-word; }
 .slots.days, .slots.times { flex-wrap: wrap; }
 .slots.days .slot { flex: 0 0 calc(25% - 6px); }
 .slots.times .slot { flex: 0 0 calc(33.3% - 6px); }
+
+/* Legend in the chat header is plain text, not buttons */
+.legend { line-height: 1.45; }
+.legend b { font-weight: 700; }

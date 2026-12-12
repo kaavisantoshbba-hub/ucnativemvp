@@ -302,8 +302,7 @@
     document.getElementById('pane').innerHTML = `
       <div class="fyn">
         <div class="fyn-head"><p class="ppv-title dark">Fix-ya-Not <span class="ppv-x">· ask before you book</span></p>
-          <p class="small">Every answer shows:</p>
-          <div class="parts"><span><span class="tool t-uc">UC facts</span> what Urban Company's page says</span><span><span class="tool t-nb">Padosi Pro-View</span> what people near you said, good and bad</span><span><span class="tool t-pr">Prices</span> real prices from UC's page</span></div></div>
+          <p class="small legend">Each answer includes <b>UC facts</b> (what Urban Company's page says), <b>Padosi Pro-View</b> (what people near you said, good and bad) and <b>Prices</b> (real prices from UC's page). Type your question below.</p></div>
         <div class="msgs" id="msgs" aria-live="polite">
           <div class="msg bot"><p>Ask me anything about <strong>${esc(SHORT[cat])}</strong>. I'll answer from what people near ${esc(state.area)} said and from Urban Company's page, and show you the sources.</p></div>
         </div>
