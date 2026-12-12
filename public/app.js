@@ -140,7 +140,8 @@
     phone(`
       <div class="home">
         <p class="hello">Home services, at home</p>
-        <div class="search" aria-hidden="true">🔍 Search for "nail extensions"</div>
+        <form class="search-box" id="search" role="search"><span aria-hidden="true">🔍</span><input id="sq" type="search" autocomplete="off" placeholder='Search a service, or ask "is my AC worth fixing?"' aria-label="Search services or ask a question"></form>
+        <div class="sres" id="sres" aria-live="polite"></div>
         ${state.fromNotif ? `<div class="coach" role="note">👇 <strong>Fix-ya-Not lives here</strong>, and in the <strong>★ Fix-ya-Not</strong> tab of every service.</div>` : ''}
         <section class="ppv-card${state.fromNotif ? ' glow' : ''}" aria-label="Fix-ya-Not">
           <div class="ppv-head"><span class="ppv-badge">New</span><div><p class="ppv-title">Fix-ya-Not</p><p class="ppv-sub">Ask anything before you book. Answers come from Urban Company's page and from people near you.</p></div></div>
@@ -158,6 +159,7 @@
       side: sideBox('What you are seeing', `<ul class="points small"><li>The app home, in our own neutral style (not Urban Company's branding).</li><li><strong>Fix-ya-Not card:</strong> the assistant, with a rotating Padosi Pro-View line (what people near you said, from sample reviews). Tap the 📍 chip to switch area.</li><li>Six services work. Open one to see the four tabs.</li></ul>`),
     });
     document.querySelectorAll('.tile.off').forEach(b => b.onclick = () => toast(`${b.dataset.name} is not in this prototype yet`));
+    bindSearch();
     const base = ['nails', 'salon', 'ac', 'sofa_cleaning', 'fridge', 'washing_machine'];
     const cats = state.cat ? [state.cat, ...base.filter(c => c !== state.cat)] : base;
     state.fromNotif = false;
@@ -171,6 +173,51 @@
       document.getElementById('rotgo').onclick = () => { location.hash = `#/app/s/${cat}/fyn`; };
     };
     show(); const timer = setInterval(show, reduced ? 9000 : 4200);
+  }
+
+  // ---------- Home search: finds a service, or turns a question into a Fix-ya-Not question ----------
+  const SEARCH_WORDS = {
+    ac: ['ac', 'a/c', 'air con', 'aircon', 'air conditioner', 'foam', 'gas refill', 'split', 'window ac'],
+    fridge: ['fridge', 'refrigerator', 'freezer', 'ice'],
+    washing_machine: ['washing', 'washer', 'laundry', 'drain', 'spin', 'drum'],
+    sofa_cleaning: ['sofa', 'couch', 'carpet', 'mattress', 'upholstery'],
+    nails: ['nail', 'nails', 'manicure', 'pedicure', 'extension', 'extensions', 'gel', 'polish'],
+    salon: ['salon', 'wax', 'waxing', 'facial', 'threading', 'eyebrow', 'brow', 'cleanup', 'hair colour', 'hair color', 'bleach'],
+  };
+  function searchCat(t) {
+    const words = ` ${t.toLowerCase().replace(/[^a-z0-9/ ]/g, ' ')} `;
+    let best = null, n = 0;
+    for (const [cat, list] of Object.entries(SEARCH_WORDS)) {
+      const hits = list.filter(w => words.includes(` ${w} `) || (w.length > 4 && words.includes(w))).length;
+      if (hits > n) { n = hits; best = cat; }
+    }
+    return best;
+  }
+  function bindSearch() {
+    const form = document.getElementById('search'), inp = document.getElementById('sq'), out = document.getElementById('sres');
+    if (!form) return;
+    const render = () => {
+      const t = inp.value.trim();
+      if (t.length < 2) { out.innerHTML = ''; return; }
+      const low = t.toLowerCase();
+      const cat = searchCat(t);
+      const tiles = window.HOME_TILES.filter(x => x.name.toLowerCase().includes(low) || (x.cat && x.cat === cat));
+      const question = /\?$/.test(t) || t.split(/\s+/).length >= 3;
+      let html = '';
+      if (cat && question) html += `<a class="sres-ask" href="#/app/s/${cat}/fyn" data-cat="${cat}">✦ Ask Fix-ya-Not about ${esc(SHORT[cat])}: “${esc(t)}”</a>`;
+      html += tiles.map(x => x.cat ? `<a class="sres-row" href="#/app/s/${x.cat}/services"><span>${x.icon}</span> ${esc(x.name)}</a>` : `<button class="sres-row off" data-name="${esc(x.name)}"><span>${x.icon}</span> ${esc(x.name)} <em>not in this prototype</em></button>`).join('');
+      if (!cat && question) html += `<p class="tiny">Which service is this about? ${Object.keys(SEARCH_WORDS).map(c => `<a class="sres-pick" href="#/app/s/${c}/fyn" data-cat="${c}">${esc(SHORT[c])}</a>`).join(' · ')}</p>`;
+      if (!html) html = `<p class="tiny">No service matches “${esc(t)}”. This prototype covers AC, fridge, washing machine, sofa cleaning, nails and salon.</p>`;
+      out.innerHTML = html;
+      out.querySelectorAll('.sres-row.off').forEach(b => b.onclick = () => toast(`${b.dataset.name} is not in this prototype yet`));
+      out.querySelectorAll('.sres-ask, .sres-pick').forEach(a => a.onclick = () => { state.draft = { cat: a.dataset.cat, text: t }; });
+    };
+    inp.addEventListener('input', render);
+    form.onsubmit = e => {
+      e.preventDefault(); render();
+      const first = out.querySelector('.sres-ask, a.sres-row');
+      if (first) { first.click(); location.hash = first.getAttribute('href'); }
+    };
   }
 
   // ---------- Service page with four tabs ----------
@@ -264,6 +311,7 @@
     bindAnswers();
     document.querySelectorAll('#sugg .chip').forEach(b => b.onclick = () => ask(cat, b.textContent));
     const q = document.getElementById('q');
+    if (state.draft && state.draft.cat === cat) { q.value = state.draft.text; state.draft = null; setTimeout(() => q.focus(), 50); }
     q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 120) + 'px'; });
     q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('composer').requestSubmit(); } });
     document.getElementById('composer').onsubmit = e => { e.preventDefault(); const v = q.value.trim(); if (v.length < 3) return toast('Type a question first'); q.value = ''; q.style.height = 'auto'; ask(cat, v); };
@@ -338,7 +386,7 @@
         ${d.selfCheck ? `<p><strong>Safe check first:</strong> ${esc(d.selfCheck.text)} ${srcLink(d.selfCheck.source)}</p>` : ''}
         ${d.professionalNeeded ? `<p><strong>Need a professional?</strong> ${esc(NEED[d.professionalNeeded])}</p>` : ''}
       </details>` : ''}
-      <div class="acts"><a class="act" href="#/app/book/${d.category}">Book (demo)</a><button class="act copy" data-id="${id}">Copy notes</button><a class="act" href="#/app/s/${d.category}/trust">See past work</a></div>
+      <div class="acts"><a class="act" href="#/app/book/${d.category}?i=${svcFromAnswer(d)}&from=answer">Book (demo)</a><button class="act copy" data-id="${id}">Copy notes</button><a class="act" href="#/app/s/${d.category}/trust">See past work</a></div>
       <details class="checked"><summary>What was checked (${(d.checks || []).filter(c => c.pass).length}/${(d.checks || []).length} passed)</summary>
         <ul class="checks">${(d.checks || []).map(c => `<li><span class="mark ${c.pass ? 'ok' : 'no'}">${c.pass ? '✓' : '✗'}</span>${esc(c.label)}</li>`).join('')}</ul>
         ${d.sourcesUsed?.length ? `<p class="mini">Sources</p><ul class="points small">${d.sourcesUsed.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> · checked ${esc(s.checked)}</li>`).join('')}</ul>` : ''}
@@ -383,8 +431,29 @@
   }
   function setSide(html) { const s = document.getElementById('side'); if (s) s.innerHTML = html; }
 
+  // Which service did the answer point to? 1) a service named in the answer text, 2) the first price the answer showed, 3) the first service.
+  function svcFromAnswer(d) {
+    const items = (C.prices[d.category] || {}).items || [];
+    if (!items.length) return 0;
+    const text = JSON.stringify([d._q, d.summary, d.straight, d.padosi && d.padosi.good, d.padosi && d.padosi.bad, d.askBeforeStart, d.proChecks, d.message]).toLowerCase();
+    const words = n => n.toLowerCase().replace(/[^a-z0-9- ]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+    let best = -1, bestScore = 0;
+    items.forEach((it, k) => {
+      const others = new Set(items.filter((_, j) => j !== k).flatMap(o => words(o.name)));
+      const own = words(it.name).filter(w => !others.has(w));
+      let score = text.includes(it.name.toLowerCase()) ? 10 : 0;
+      own.forEach(w => { if (text.includes(w)) score += 1; if (w.includes('-')) w.split('-').forEach(x => { if (x.length > 2 && text.includes(x)) score += 1; }); });
+      (it.tags || []).forEach(tag => { if (text.includes(tag)) score += 0.5; });
+      if (score > bestScore) { bestScore = score; best = k; }
+    });
+    if (best >= 0) return best;
+    const shown = d.prices && d.prices.items && d.prices.items[0];
+    const k = shown ? items.findIndex(i => i.name === shown.name) : -1;
+    return k >= 0 ? k : 0;
+  }
+
   // ---------- Demo booking ----------
-  function viewBook(cat, idx) {
+  function viewBook(cat, idx, from) {
     if (!TITLE[cat]) { location.hash = '#/app'; return; }
     state.cat = cat;
     const pr = C.prices[cat];
@@ -395,6 +464,7 @@
       <div class="stack">
         <div class="notice warn tiny-notice"><strong>Demo booking:</strong> nothing is booked, paid for, saved or sent to anyone.</div>
         <p class="section-title">Choose a service</p>
+        ${from === 'answer' ? `<p class="tiny picked">Picked from your Fix-ya-Not answer: ${esc(pr.items[sel].name)}. Change it if you like.</p>` : ''}
         <div class="opts">${pr.items.map((i, k) => `<label class="opt"><input type="radio" name="svc" value="${k}" ${k === sel ? 'checked' : ''}><span>${esc(i.name)}</span><strong>${esc(i.price)}</strong></label>`).join('')}</div>
         <p class="tiny">Prices from ${esc(pr.where)}, checked ${esc(pr.checked)}. Your city may differ.</p>
         <p class="section-title">Pick a slot</p>
@@ -554,7 +624,7 @@
     if (parts[0] === '') viewStart();
     else if (parts[0] === 'app' && !parts[1]) viewHome();
     else if (parts[0] === 'app' && parts[1] === 's') viewService(parts[2], parts[3] || 'fyn');
-    else if (parts[0] === 'app' && parts[1] === 'book') viewBook(parts[2], qs.get('i'));
+    else if (parts[0] === 'app' && parts[1] === 'book') viewBook(parts[2], qs.get('i'), qs.get('from'));
     else if (parts[0] === 'app' && parts[1] === 'assigned') viewAssigned(parts[2]);
     else if (parts[0] === 'eval') viewEval();
     else if (parts[0] === 'about') viewAbout();
